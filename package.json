@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "bundle": "next build && rsync -a .next/static/ .next/standalone/.next/static/ && rsync -a public/ .next/standalone/public/",
-    "preview": "npm run bundle && node --env-file=.env.local .next/standalone/server.js",
+    "preview": "npm run bundle && PHOTOS_DIR=\"${PHOTOS_DIR:-$PWD/data/photos}\" node --env-file=.env.local .next/standalone/server.js",
     "typecheck": "next typegen && tsc --noEmit",
     "deploy": "deploy/deploy.sh"
   },
