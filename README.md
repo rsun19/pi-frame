@@ -2,12 +2,12 @@
 
 A touchscreen photo frame and home dashboard for a Raspberry Pi Zero 2 W and a 7" HDMI touchscreen.
 
-- **Photos**: a shuffled slideshow, the biggest card. Add photos by scanning a QR code with a phone.
-- **Weather and clock**: current conditions, hourly and 7-day forecast ([Open-Meteo](https://open-meteo.com), no key).
+- **Photos**: a shuffled slideshow, the biggest card. Scan the QR code with a phone to add photos or calendars.
+- **Weather and clock**: current conditions, a swipeable hourly strip, a 7-day forecast with chance and amount of rain or snow, and weather alerts, all from the [National Weather Service](https://www.weather.gov/documentation/services-web-api) (US only, no key).
 - **Trains**: live departures from the MBTA, or the NYC subway by changing one setting.
 - **Calendar**: upcoming events from Google Calendar (or any iCal feed).
 
-Tap any card to open it full screen. It closes itself after 90 seconds without a touch.
+Tap any card to open it full screen (on the weather card, tap the top; the hourly strip just scrolls). It closes itself after 90 seconds without a touch.
 
 ## How it works
 
@@ -18,18 +18,18 @@ Tap any card to open it full screen. It closes itself after 90 seconds without a
 
 | Source | Refresh | Notes |
 | --- | --- | --- |
-| Weather | 10 min | Open-Meteo |
+| Weather | 10 min | NWS gridpoint forecast, latest station observation and active alerts |
 | Trains | 20 s | MBTA V3 API (JSON) or MTA GTFS-Realtime (protobuf), no key needed |
-| Calendar | 5 min | Secret iCal addresses; repeating events are expanded |
+| Calendar | 5 min | Secret iCal addresses added from the phone; repeating events are expanded |
 | Photos | 60 s | New uploads play next |
 
 ```
 src/
-  app/                 pages (/ dashboard, /upload) and API routes
+  app/                 pages (/ dashboard, /manage) and API routes
   components/          ClockProvider, ExpandableCard, widgets/
   lib/                 shared types, dates, photo helpers
-  lib/server/          config, cache, weather, transit/{mbta,mta}, calendar, photos
-  lib/client/          polling, slideshow and photo-resizing hooks
+  lib/server/          config, cache, storage, weather, transit/{mbta,mta}, calendar, photos
+  lib/client/          polling, slideshow, photo resizing and manage-page requests
 deploy/                Pi setup script, systemd units, deploy script
 ```
 
@@ -41,15 +41,16 @@ cp .env.example .env.local   # then edit
 npm run dev
 ```
 
-Open http://localhost:3000 for the dashboard and http://localhost:3000/upload?key=YOUR_UPLOAD_KEY for the upload page. `npm run preview` runs the production build the same way the Pi does.
+Open http://localhost:3000 for the dashboard and http://localhost:3000/manage?key=YOUR_ACCESS_KEY for the phone page (photos and calendars). `npm run preview` runs the production build the same way the Pi does.
 
 ## Configure
 
 All settings are environment variables. `.env.example` documents each one.
 
 - **Station**: for the MBTA, set `MBTA_STOP_ID` (e.g. `place-pktrm`) and `STATION_NAME`. For NYC, set `TRANSIT_PROVIDER=mta`, `MTA_STOP_IDS` (e.g. `A27`) and `MTA_ROUTES` (e.g. `A,C,E`).
-- **Calendar**: in Google Calendar, open Settings → your calendar → Integrate calendar, and copy "Secret address in iCal format" into `CALENDAR_ICS_URLS`. Separate several with commas. No Google sign-in is needed on the Pi.
-- **Uploads**: set `PUBLIC_URL` to the address phones use to reach the Pi (e.g. `http://frame.local:3000`), and set `UPLOAD_KEY` to a random string. Both go into the QR code.
+- **Weather**: set `LATITUDE`, `LONGITUDE` and `LOCATION_NAME`. weather.gov asks apps to name themselves in `NWS_USER_AGENT`.
+- **Phone page**: set `PUBLIC_URL` to the address phones use to reach the Pi (e.g. `http://frame.local:3000`), and set `ACCESS_KEY` to a random string. Both go into the QR code.
+- **Calendars** are added on the phone page, not in settings: in Google Calendar, open Settings → your calendar → Integrate calendar, and paste "Secret address in iCal format". The address stays on the Pi; the phone page only shows each calendar's name. No Google sign-in is needed.
 
 ## Set up the Pi
 
@@ -67,6 +68,6 @@ All settings are environment variables. `.env.example` documents each one.
    npm run deploy -- pi@frame.local
    ```
 
-Photos live in `/var/lib/frame/photos`, so deploys never touch them.
+Photos and calendars live in `/var/lib/frame` (`photos/` and `settings.json`), so deploys never touch them.
 
 If the screen stays blank, check `journalctl -u kiosk -u frame -e`. Cog's screen-only mode depends on the display's drivers. If it won't start, running the kiosk service as root, or using Chromium under the `cage` compositor, are the usual fallbacks.

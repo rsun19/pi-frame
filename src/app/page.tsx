@@ -8,9 +8,10 @@ import { PhotoWidget } from "@/components/widgets/PhotoWidget";
 import { TransitWidget } from "@/components/widgets/TransitWidget";
 import { WeatherWidget } from "@/components/widgets/WeatherWidget";
 import { shuffle } from "@/lib/photos";
+import { getManageQrCode } from "@/lib/server/api";
 import { getCalendar } from "@/lib/server/calendar";
 import { getConfig } from "@/lib/server/config";
-import { getPhotos, getUploadQrCode } from "@/lib/server/photos";
+import { getPhotos } from "@/lib/server/photos";
 import { getTransit } from "@/lib/server/transit";
 import { getWeather } from "@/lib/server/weather";
 
@@ -39,7 +40,7 @@ async function Dashboard() {
           p: 1.5,
           gap: 1.5,
           display: "grid",
-          gridTemplateColumns: "7fr 5fr",
+          gridTemplateColumns: "minmax(0, 7fr) minmax(0, 5fr)",
           gridTemplateRows: "auto minmax(0, 3fr) minmax(0, 2fr)",
           gridTemplateAreas: `"photo weather" "photo transit" "photo calendar"`,
           overflow: "hidden",
@@ -64,14 +65,14 @@ async function Dashboard() {
 
 function Area({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <Box sx={{ gridArea: name, minHeight: 0 }}>
+    <Box sx={{ gridArea: name, minHeight: 0, minWidth: 0 }}>
       <Suspense fallback={<Skeleton variant="rounded" sx={{ height: 1, minHeight: 120 }} />}>{children}</Suspense>
     </Box>
   );
 }
 
 async function PhotoCard({ intervalMs }: { intervalMs: number }) {
-  const [photos, qrCode] = await Promise.all([getPhotos(), getUploadQrCode()]);
+  const [photos, qrCode] = await Promise.all([getPhotos(), getManageQrCode()]);
   const initial = { ...photos, data: photos.data && shuffle(photos.data) };
   return <PhotoWidget initial={initial} intervalMs={intervalMs} qrCode={qrCode} />;
 }

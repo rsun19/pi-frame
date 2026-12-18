@@ -4,24 +4,17 @@ import Box from "@mui/material/Box";
 import Divider from "@mui/material/Divider";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import { type Theme, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import { addDays } from "@/lib/dates";
+import { calendarColors } from "@/lib/client/calendar-colors";
 import { useLive } from "@/lib/client/useLive";
 import type { Live } from "@/lib/live";
 import type { CalendarEvent } from "@/lib/types";
 import { useClock } from "../ClockProvider";
 import { ExpandableCard } from "../ExpandableCard";
+import { FitList } from "../FitList";
 
 type Day = { key: string; events: CalendarEvent[] };
-
-/** Each calendar gets a color, in the order the URLs are configured. */
-const calendarColors = (theme: Theme) => [
-  theme.palette.primary.main,
-  theme.palette.secondary.main,
-  theme.palette.warning.main,
-  theme.palette.info.main,
-  theme.palette.success.main,
-];
 
 type DayClock = { now: number; today: string; dayKey: (time: number) => string };
 
@@ -55,7 +48,7 @@ export function CalendarWidget({ initial }: { initial: Live<CalendarEvent[]> }) 
 
   return (
     <ExpandableCard title="Coming up" icon={<EventIcon fontSize="small" />} live={live} expanded={<Agenda days={days} />}>
-      <UpNext days={days} limit={4} />
+      <UpNext days={days} />
     </ExpandableCard>
   );
 }
@@ -68,18 +61,18 @@ function useDayLabel() {
 
 const Empty = () => <Typography color="text.secondary">Nothing planned</Typography>;
 
-/** Compact card: one line per event, each labeled with its day. */
-function UpNext({ days, limit }: { days: Day[]; limit: number }) {
+/** Compact card: one line per event, each labeled with its day, as many as fit. */
+function UpNext({ days }: { days: Day[] }) {
   const dayLabel = useDayLabel();
-  const rows = days.flatMap((day) => day.events.map((event) => ({ day: day.key, event }))).slice(0, limit);
+  const rows = days.flatMap((day) => day.events.map((event) => ({ day: day.key, event })));
   if (!rows.length) return <Empty />;
 
   return (
-    <Stack spacing={1}>
+    <FitList>
       {rows.map(({ day, event }) => (
         <EventRow key={`${day}:${event.id}`} event={event} day={dayLabel(day, { weekday: "short", month: "short", day: "numeric" })} />
       ))}
-    </Stack>
+    </FitList>
   );
 }
 

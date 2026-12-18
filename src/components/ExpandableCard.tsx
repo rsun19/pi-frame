@@ -24,13 +24,15 @@ type Props = {
   live?: Live<unknown>;
   /** Edge-to-edge content with no header or padding (used by photos). */
   bleed?: boolean;
-  /** The compact card on the dashboard. */
+  /** The compact card on the dashboard; tapping it opens `expanded`. */
   children: ReactNode;
+  /** Shown under the tappable area and not tappable itself, e.g. a strip that scrolls sideways. */
+  footer?: ReactNode;
   /** The full-screen view shown on tap. Only rendered while open. */
   expanded: ReactNode;
 };
 
-export function ExpandableCard({ title, icon, live, bleed = false, children, expanded }: Props) {
+export function ExpandableCard({ title, icon, live, bleed = false, children, footer, expanded }: Props) {
   const [open, setOpen] = useState(false);
   const idleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -62,6 +64,7 @@ export function ExpandableCard({ title, icon, live, bleed = false, children, exp
           {header}
           <Box sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>{children}</Box>
         </CardActionArea>
+        {footer}
       </Card>
 
       <Dialog

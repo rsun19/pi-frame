@@ -114,10 +114,10 @@ function UploadPrompt({ qrCode, large = false }: { qrCode: Props["qrCode"]; larg
       <Stack spacing={0.5} sx={{ alignItems: large ? "center" : "flex-start" }}>
         {large && <AddAPhotoIcon color="primary" fontSize="large" />}
         <Typography variant={large ? "h3" : "body1"} sx={{ fontWeight: 600 }}>
-          {large ? "Add your first photos" : "Add photos"}
+          {large ? "Add your first photos" : "Photos & calendars"}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Scan with your phone camera
+          {large ? "Scan with your phone camera" : "Scan to add or change"}
         </Typography>
       </Stack>
     </Stack>

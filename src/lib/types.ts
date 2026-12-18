@@ -2,30 +2,48 @@
 
 export type Units = "imperial" | "metric";
 
+export type WeatherKind = "clear" | "partly" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm";
+
+export type Conditions = { kind: WeatherKind; label: string; isDay: boolean };
+
+/** Precipitation and snowfall are amounts in `units.precipitation` (in or mm). */
+type Precipitation = { precipitationChance: number; precipitation: number; snowfall: number };
+
+export type HourForecast = Precipitation & { time: number; temperature: number; conditions: Conditions };
+
+export type DayForecast = Precipitation & {
+  /** `YYYY-MM-DD` in the frame's time zone. */
+  day: string;
+  high: number;
+  low: number;
+  conditions: Conditions;
+};
+
+export type WeatherAlert = {
+  id: string;
+  event: string;
+  headline: string;
+  severity: "Extreme" | "Severe" | "Moderate" | "Minor" | "Unknown";
+  description: string;
+  instruction: string | null;
+  ends: number | null;
+};
+
 export type Weather = {
-  units: { temperature: string; wind: string };
+  location: string | null;
+  units: { temperature: string; wind: string; precipitation: string };
   current: {
     temperature: number;
     feelsLike: number;
     humidity: number;
     windSpeed: number;
-    code: number;
-    isDay: boolean;
+    conditions: Conditions;
+    /** When the station reading was taken; null when the forecast stands in for it. */
+    observedAt: number | null;
   };
-  hourly: Array<{
-    time: number;
-    temperature: number;
-    precipitationChance: number;
-    code: number;
-    isDay: boolean;
-  }>;
-  daily: Array<{
-    time: number;
-    high: number;
-    low: number;
-    precipitationChance: number;
-    code: number;
-  }>;
+  hourly: HourForecast[];
+  daily: DayForecast[];
+  alerts: WeatherAlert[];
 };
 
 export type Departure = {
@@ -43,6 +61,9 @@ export type TransitBoard = {
   station: string;
   departures: Departure[];
 };
+
+/** A calendar as shown on the manage page. Its secret address never leaves the server. */
+export type CalendarSource = { id: string; name: string; host: string };
 
 /** All-day events use `YYYY-MM-DD` day keys (end is exclusive) so they never shift across time zones. */
 export type CalendarEvent = {

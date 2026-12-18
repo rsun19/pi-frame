@@ -16,29 +16,22 @@ import Snackbar from "@mui/material/Snackbar";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { type ChangeEvent, useState } from "react";
+import { errorMessage, manageRequest } from "@/lib/client/api";
 import { preparePhoto } from "@/lib/client/prepare-photo";
 import { useLive } from "@/lib/client/useLive";
 import { LIVE_ENDPOINTS, type Live } from "@/lib/live";
-import { photoUrl, UPLOAD_KEY_HEADER } from "@/lib/photos";
+import { photoUrl } from "@/lib/photos";
 
-type Props = { initial: Live<string[]>; uploadKey: string };
+type Props = { initial: Live<string[]>; accessKey: string };
 type Progress = { done: number; total: number };
 
-export function PhotoManager({ initial, uploadKey }: Props) {
+export function PhotoManager({ initial, accessKey }: Props) {
   const [live, refresh] = useLive("photos", initial);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [failed, setFailed] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const photos = live.data ?? [];
-
-  async function send(path: string, init: RequestInit): Promise<void> {
-    const response = await fetch(path, { ...init, headers: { [UPLOAD_KEY_HEADER]: uploadKey } });
-    if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as { error?: string } | null;
-      throw new Error(body?.error ?? `Upload failed (${response.status})`);
-    }
-  }
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])];
@@ -51,9 +44,9 @@ export function PhotoManager({ initial, uploadKey }: Props) {
     // One at a time keeps the phone's memory use low and the Pi's load gentle.
     for (const [index, file] of files.entries()) {
       try {
-        await send(LIVE_ENDPOINTS.photos, { method: "POST", body: await preparePhoto(file) });
+        await manageRequest(LIVE_ENDPOINTS.photos, accessKey, { method: "POST", body: await preparePhoto(file) });
       } catch (error) {
-        failures.push(`${file.name}: ${error instanceof Error ? error.message : String(error)}`);
+        failures.push(`${file.name}: ${errorMessage(error)}`);
       }
       setProgress({ done: index + 1, total: files.length });
     }
@@ -68,10 +61,10 @@ export function PhotoManager({ initial, uploadKey }: Props) {
   async function confirmDelete() {
     if (!pendingDelete) return;
     try {
-      await send(`${LIVE_ENDPOINTS.photos}/${pendingDelete}`, { method: "DELETE" });
+      await manageRequest(`${LIVE_ENDPOINTS.photos}/${pendingDelete}`, accessKey, { method: "DELETE" });
       setMessage("Photo removed");
     } catch (error) {
-      setFailed([error instanceof Error ? error.message : String(error)]);
+      setFailed([errorMessage(error)]);
     } finally {
       setPendingDelete(null);
       await refresh();

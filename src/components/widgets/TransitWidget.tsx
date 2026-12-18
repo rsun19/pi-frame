@@ -9,6 +9,7 @@ import type { Live } from "@/lib/live";
 import type { Departure, TransitBoard } from "@/lib/types";
 import { useClock } from "../ClockProvider";
 import { ExpandableCard } from "../ExpandableCard";
+import { FitList } from "../FitList";
 
 type Group = { key: string; first: Departure; times: number[] };
 
@@ -45,46 +46,58 @@ export function TransitWidget({ initial }: { initial: Live<TransitBoard> }) {
       title={live.data?.station ?? "Trains"}
       icon={<TrainIcon fontSize="small" />}
       live={live}
-      expanded={<DepartureList groups={groups} perGroup={6} />}
+      expanded={<DepartureBoard groups={groups} />}
     >
-      <DepartureList groups={groups.slice(0, 4)} perGroup={3} dense />
+      {groups.length ? (
+        <FitList>
+          {groups.map((group) => (
+            <DepartureRow key={group.key} group={group} perGroup={3} dense />
+          ))}
+        </FitList>
+      ) : (
+        <NoDepartures />
+      )}
     </ExpandableCard>
   );
 }
 
-function DepartureList({ groups, perGroup, dense = false }: { groups: Group[]; perGroup: number; dense?: boolean }) {
-  const countdown = useCountdown();
+const NoDepartures = () => <Typography color="text.secondary">No upcoming departures</Typography>;
 
-  if (!groups.length) {
-    return <Typography color="text.secondary">No upcoming departures</Typography>;
-  }
-
+function DepartureBoard({ groups }: { groups: Group[] }) {
+  if (!groups.length) return <NoDepartures />;
   return (
-    <Stack divider={<Divider flexItem />} spacing={dense ? 1 : 2}>
-      {groups.map(({ key, first, times }) => (
-        <Stack key={key} direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
-          <Chip
-            label={first.routeName}
-            size={dense ? "small" : "medium"}
-            sx={{ bgcolor: `#${first.color}`, color: `#${first.textColor}`, minWidth: 56 }}
-          />
-          <Typography variant={dense ? "body1" : "h4"} sx={{ flex: 1, minWidth: 0 }} noWrap>
-            {first.headsign}
-          </Typography>
-          <Stack direction="row" spacing={dense ? 1.5 : 3} sx={{ flexShrink: 0 }}>
-            {times.slice(0, perGroup).map((time, index) => (
-              <Typography
-                key={time}
-                variant={dense ? "body1" : "h4"}
-                color={index === 0 ? "text.primary" : "text.secondary"}
-                sx={{ fontWeight: index === 0 ? 700 : 400 }}
-              >
-                {countdown(time)}
-              </Typography>
-            ))}
-          </Stack>
-        </Stack>
+    <Stack divider={<Divider flexItem />} spacing={2}>
+      {groups.map((group) => (
+        <DepartureRow key={group.key} group={group} perGroup={6} />
       ))}
+    </Stack>
+  );
+}
+
+function DepartureRow({ group: { first, times }, perGroup, dense = false }: { group: Group; perGroup: number; dense?: boolean }) {
+  const countdown = useCountdown();
+  return (
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: "center" }}>
+      <Chip
+        label={first.routeName}
+        size={dense ? "small" : "medium"}
+        sx={{ bgcolor: `#${first.color}`, color: `#${first.textColor}`, minWidth: 56 }}
+      />
+      <Typography variant={dense ? "body1" : "h4"} sx={{ flex: 1, minWidth: 0 }} noWrap>
+        {first.headsign}
+      </Typography>
+      <Stack direction="row" spacing={dense ? 1.5 : 3} sx={{ flexShrink: 0 }}>
+        {times.slice(0, perGroup).map((time, index) => (
+          <Typography
+            key={time}
+            variant={dense ? "body1" : "h4"}
+            color={index === 0 ? "text.primary" : "text.secondary"}
+            sx={{ fontWeight: index === 0 ? 700 : 400 }}
+          >
+            {countdown(time)}
+          </Typography>
+        ))}
+      </Stack>
     </Stack>
   );
 }

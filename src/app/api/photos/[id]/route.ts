@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
-import { assertUploadAllowed, deletePhoto, photoResponse, readPhoto } from "@/lib/server/photos";
+import { apiResponse, assertAccess } from "@/lib/server/api";
+import { deletePhoto, readPhoto } from "@/lib/server/photos";
 
 export function GET(request: NextRequest, { params }: RouteContext<"/api/photos/[id]">) {
-  return photoResponse(async () => {
+  return apiResponse(async () => {
     const { id } = await params;
     const variant = request.nextUrl.searchParams.get("variant") === "thumb" ? "thumb" : "full";
     const image = await readPhoto(id, variant);
@@ -17,8 +18,8 @@ export function GET(request: NextRequest, { params }: RouteContext<"/api/photos/
 }
 
 export function DELETE(request: NextRequest, { params }: RouteContext<"/api/photos/[id]">) {
-  return photoResponse(async () => {
-    assertUploadAllowed(request);
+  return apiResponse(async () => {
+    assertAccess(request);
     await deletePhoto((await params).id);
     return new Response(null, { status: 204 });
   });
