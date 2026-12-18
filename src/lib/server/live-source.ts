@@ -1,0 +1,67 @@
+import "server-only";
+import { connection } from "next/server";
+import type { Live } from "@/lib/live";
+
+type Entry = {
+  value?: unknown;
+  fetchedAt?: number;
+  error?: string;
+  nextRefreshAt: number;
+  pending?: Promise<void>;
+};
+
+/** After a failure, retry sooner than the normal refresh interval. */
+const RETRY_MS = 30_000;
+
+// Kept on globalThis so dev-mode hot reloads don't drop the cache.
+const store = ((globalThis as typeof globalThis & { __liveSources?: Map<string, Entry> }).__liveSources ??=
+  new Map<string, Entry>());
+
+/**
+ * Wraps an upstream loader in an in-memory cache shared by every caller (page renders
+ * and API routes alike). Concurrent callers share one in-flight request, and failures
+ * keep the last good value. The returned function never throws.
+ */
+export function liveSource<T>(key: string, ttlMs: number, load: () => Promise<T>): () => Promise<Live<T>> {
+  return async () => {
+    let entry = store.get(key);
+    if (!entry) {
+      entry = { nextRefreshAt: 0 };
+      store.set(key, entry);
+    }
+
+    if (Date.now() >= entry.nextRefreshAt) {
+      const current = entry;
+      current.pending ??= load()
+        .then((value) => {
+          current.value = value;
+          current.fetchedAt = Date.now();
+          current.error = undefined;
+          current.nextRefreshAt = Date.now() + ttlMs;
+        })
+        .catch((error: unknown) => {
+          current.error = error instanceof Error ? error.message : String(error);
+          current.nextRefreshAt = Date.now() + Math.min(ttlMs, RETRY_MS);
+          console.error(`[${key}] refresh failed:`, error);
+        })
+        .finally(() => {
+          current.pending = undefined;
+        });
+      await current.pending;
+    }
+
+    return {
+      data: (entry.value as T | undefined) ?? null,
+      fetchedAt: entry.fetchedAt ?? null,
+      error: entry.error ?? null,
+    };
+  };
+}
+
+/** A GET handler that serves a live source as JSON. */
+export function liveRoute<T>(source: () => Promise<Live<T>>) {
+  return async function GET() {
+    await connection();
+    return Response.json(await source(), { headers: { "Cache-Control": "no-store" } });
+  };
+}

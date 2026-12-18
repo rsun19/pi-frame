@@ -1,0 +1,18 @@
+[Unit]
+Description=Frame kiosk browser (Cog / WPE WebKit, drawing straight to the screen)
+After=frame.service
+Wants=frame.service
+
+[Service]
+User=__USER__
+SupplementaryGroups=video render input
+RuntimeDirectory=frame-kiosk
+Environment=XDG_RUNTIME_DIR=/run/frame-kiosk
+# Wait until the dashboard answers so the screen never shows an error page at boot.
+ExecStartPre=/bin/sh -c 'until curl -sf -o /dev/null http://localhost:3000/; do sleep 1; done'
+ExecStart=/usr/bin/cog --platform=drm http://localhost:3000/
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

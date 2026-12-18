@@ -1,0 +1,17 @@
+[Unit]
+Description=Frame dashboard server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+WorkingDirectory=/opt/frame
+EnvironmentFile=/etc/frame.env
+Environment=NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+# Cap the JS heap so the browser keeps enough of the Zero 2 W's 512 MB.
+ExecStart=/usr/bin/node --max-old-space-size=128 server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

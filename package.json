@@ -1,0 +1,40 @@
+{
+  "name": "frame",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "bundle": "next build && rsync -a .next/static/ .next/standalone/.next/static/ && rsync -a public/ .next/standalone/public/",
+    "preview": "npm run bundle && node --env-file=.env.local .next/standalone/server.js",
+    "typecheck": "next typegen && tsc --noEmit",
+    "deploy": "deploy/deploy.sh"
+  },
+  "dependencies": {
+    "@emotion/cache": "^11.14.0",
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/material": "^9.6.0",
+    "@mui/material-nextjs": "^9.6.0",
+    "gtfs-realtime-bindings": "^2.2.0",
+    "ical.js": "^2.2.1",
+    "next": "16.5.3",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  },
+  "description": "A Raspberry Pi photo frame and home dashboard: photos, weather, trains and calendar",
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

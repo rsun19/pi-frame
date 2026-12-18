@@ -1,0 +1,30 @@
+/**
+ * A value that refreshes in the background. `data` keeps the last good value
+ * when a refresh fails, so the screen shows stale data instead of an error.
+ */
+export type Live<T> = {
+  data: T | null;
+  fetchedAt: number | null;
+  error: string | null;
+};
+
+/** Each source's API route. The kiosk polls these after the first server render. */
+export const LIVE_ENDPOINTS = {
+  weather: "/api/weather",
+  transit: "/api/transit",
+  calendar: "/api/calendar",
+  photos: "/api/photos",
+} as const;
+
+export type LiveSourceName = keyof typeof LIVE_ENDPOINTS;
+
+/**
+ * How often each source is refreshed. The server caches upstream responses for this
+ * long and the browser polls at the same rate, so polling never hits upstream APIs harder.
+ */
+export const REFRESH_MS: Record<LiveSourceName, number> = {
+  weather: 10 * 60_000,
+  transit: 20_000,
+  calendar: 5 * 60_000,
+  photos: 60_000,
+};
