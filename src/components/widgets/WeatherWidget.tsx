@@ -46,9 +46,10 @@ export function WeatherWidget({ initial }: { initial: Live<Weather> }) {
     <ExpandableCard
       live={live}
       expanded={weather && <WeatherDetails weather={weather} />}
+      moreLabel={weather ? "See more" : undefined}
       footer={
         weather && (
-          <Box sx={{ px: 2, pb: 1.5 }}>
+          <Box sx={{ px: 2 }}>
             <HourlyStrip hours={weather.hourly} units={weather.units} />
           </Box>
         )
