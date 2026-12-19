@@ -4,22 +4,26 @@ A touchscreen photo frame and home dashboard for a Raspberry Pi Zero 2 W and a 7
 
 - **Photos**: a shuffled slideshow, the biggest card. Scan the QR code with a phone to add photos or calendars.
 - **Weather and clock**: current conditions, a swipeable hourly strip, a 7-day forecast with chance and amount of rain or snow, and weather alerts, all from the [National Weather Service](https://www.weather.gov/documentation/services-web-api) (US only, no key).
-- **Trains**: live departures from the MBTA, or the NYC subway by changing one setting.
+- **Trains and buses**: live departures from the MBTA (subway, commuter rail and buses), or the NYC subway by changing one setting.
 - **Calendar**: upcoming events from Google Calendar (or any iCal feed).
 
-Tap any card to open it full screen (on the weather card, tap the top; the hourly strip just scrolls). It closes itself after 90 seconds without a touch.
+Tap any card to open it full screen (on the weather card, tap the top or "See more"; the hourly strip just scrolls).
+
+After 10 minutes without a touch the screen goes dark and the Pi turns the display's signal off. A tap wakes it, like a phone, and that tap never opens a card. It closes itself after 90 seconds without a touch.
 
 ## How it works
 
 - **Next.js 16 (App Router) + MUI.** Pages are rendered on the server and stream in card by card. Each card then refreshes itself from a small API route.
 - **The Pi does very little work.** The server caches every upstream API in memory and shares it between page renders and API calls. A failed refresh keeps the last good data, and the card shows a warning icon.
 - **Photos are resized on the phone** before upload (1920px JPEG plus a 480px thumbnail). The Pi only stores and serves files.
-- **Display**: [Cog](https://github.com/Igalia/cog) (WPE WebKit) draws straight to the screen with no desktop, which leaves room in the Zero 2 W's 512 MB.
+- **Display**: [Cog](https://github.com/Igalia/cog) (WPE WebKit) runs inside [labwc](https://labwc.github.io), a tiny compositor, with no desktop. That leaves room in the Zero 2 W's 512 MB.
+- **Power**: while asleep the page stops polling and the slideshow pauses, so the Pi idles. `swayidle` and `wlopm` turn the HDMI signal off and back on at the next touch (the same tools Raspberry Pi OS uses for screen blanking). Bluetooth is switched off.
+- **Time**: the Pi has no battery-backed clock, so it sets the time from the internet (NTP) at boot. The dashboard starts after the first sync, or after 90 seconds without Wi-Fi. All times are shown in `TIME_ZONE`, daylight saving included.
 
 | Source | Refresh | Notes |
 | --- | --- | --- |
 | Weather | 10 min | NWS gridpoint forecast, latest station observation and active alerts |
-| Trains | 20 s | MBTA V3 API (JSON) or MTA GTFS-Realtime (protobuf), no key needed |
+| Trains and buses | 20 s | MBTA V3 API (JSON) or MTA GTFS-Realtime (protobuf), no key needed |
 | Calendar | 5 min | Secret iCal addresses added from the phone; repeating events are expanded |
 | Photos | 60 s | New uploads play next |
 
@@ -47,14 +51,15 @@ Open http://localhost:3000 for the dashboard and http://localhost:3000/manage?ke
 
 All settings are environment variables. `.env.example` documents each one.
 
-- **Station**: for the MBTA, set `MBTA_STOP_ID` (e.g. `place-pktrm`) and `STATION_NAME`. For NYC, set `TRANSIT_PROVIDER=mta`, `MTA_STOP_IDS` (e.g. `A27`) and `MTA_ROUTES` (e.g. `A,C,E`).
+- **Station**: for the MBTA, set `MBTA_STOP_ID` (e.g. `place-pktrm`) and `STATION_NAME`. `MBTA_ROUTE_TYPES` picks the modes (buses are `3`). For NYC, set `TRANSIT_PROVIDER=mta`, `MTA_STOP_IDS` (e.g. `A27`) and `MTA_ROUTES` (e.g. `A,C,E`).
 - **Weather**: set `LATITUDE`, `LONGITUDE` and `LOCATION_NAME`. weather.gov asks apps to name themselves in `NWS_USER_AGENT`.
+- **Screen sleep**: `SCREEN_SLEEP_MINUTES` (default 10; `0` keeps the screen on).
 - **Phone page**: set `PUBLIC_URL` to the address phones use to reach the Pi (e.g. `http://frame.local:3000`), and set `ACCESS_KEY` to a random string. Both go into the QR code.
 - **Calendars** are added on the phone page, not in settings: in Google Calendar, open Settings → your calendar → Integrate calendar, and paste "Secret address in iCal format". The address stays on the Pi; the phone page only shows each calendar's name. No Google sign-in is needed.
 
 ## Set up the Pi
 
-1. Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. In its settings, set the hostname (e.g. `frame`), Wi-Fi and SSH.
+1. Flash **Raspberry Pi OS Lite (64-bit)** with Raspberry Pi Imager. In its settings, set the hostname (e.g. `frame`), Wi-Fi, SSH and the time zone.
 2. Connect the screen with a mini-HDMI cable. Plug its touch USB into the Zero's **USB** port (not PWR), with an OTG adapter if needed.
 3. Copy the setup files over and run the setup script:
    ```bash
@@ -70,4 +75,4 @@ All settings are environment variables. `.env.example` documents each one.
 
 Photos and calendars live in `/var/lib/frame` (`photos/` and `settings.json`), so deploys never touch them.
 
-If the screen stays blank, check `journalctl -u kiosk -u frame -e`. Cog's screen-only mode depends on the display's drivers. If it won't start, running the kiosk service as root, or using Chromium under the `cage` compositor, are the usual fallbacks.
+If the screen stays blank, check `journalctl -u kiosk -u frame -e`. If the display stays lit (often blue, "No signal") while the frame sleeps, that screen doesn't power down on its own when HDMI stops; the black sleep screen still applies.

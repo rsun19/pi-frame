@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- labwc settings for the kiosk: no window decorations, the browser fills the screen. -->
+<labwc_config>
+  <windowRules>
+    <windowRule identifier="*" serverDecoration="no">
+      <action name="ToggleFullscreen" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

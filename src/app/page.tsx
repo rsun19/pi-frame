@@ -3,6 +3,7 @@ import Skeleton from "@mui/material/Skeleton";
 import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
 import { ClockProvider } from "@/components/ClockProvider";
+import { SleepProvider } from "@/components/SleepProvider";
 import { CalendarWidget } from "@/components/widgets/CalendarWidget";
 import { PhotoWidget } from "@/components/widgets/PhotoWidget";
 import { TransitWidget } from "@/components/widgets/TransitWidget";
@@ -33,32 +34,34 @@ async function Dashboard() {
 
   return (
     <ClockProvider initialNow={Date.now()} timeZone={config.TIME_ZONE} locale={config.LOCALE}>
-      <Box
-        component="main"
-        sx={{
-          height: "100dvh",
-          p: 1.5,
-          gap: 1.5,
-          display: "grid",
-          gridTemplateColumns: "minmax(0, 7fr) minmax(0, 5fr)",
-          gridTemplateRows: "auto minmax(0, 3fr) minmax(0, 2fr)",
-          gridTemplateAreas: `"photo weather" "photo transit" "photo calendar"`,
-          overflow: "hidden",
-        }}
-      >
-        <Area name="photo">
-          <PhotoCard intervalMs={config.PHOTO_INTERVAL_SECONDS * 1000} />
-        </Area>
-        <Area name="weather">
-          <WeatherCard />
-        </Area>
-        <Area name="transit">
-          <TransitCard />
-        </Area>
-        <Area name="calendar">
-          <CalendarCard />
-        </Area>
-      </Box>
+      <SleepProvider sleepAfterMs={config.SCREEN_SLEEP_MINUTES * 60_000}>
+        <Box
+          component="main"
+          sx={{
+            height: "100dvh",
+            p: 1.5,
+            gap: 1.5,
+            display: "grid",
+            gridTemplateColumns: "minmax(0, 7fr) minmax(0, 5fr)",
+            gridTemplateRows: "auto minmax(0, 3fr) minmax(0, 2fr)",
+            gridTemplateAreas: `"photo weather" "photo transit" "photo calendar"`,
+            overflow: "hidden",
+          }}
+        >
+          <Area name="photo">
+            <PhotoCard intervalMs={config.PHOTO_INTERVAL_SECONDS * 1000} />
+          </Area>
+          <Area name="weather">
+            <WeatherCard />
+          </Area>
+          <Area name="transit">
+            <TransitCard />
+          </Area>
+          <Area name="calendar">
+            <CalendarCard />
+          </Area>
+        </Box>
+      </SleepProvider>
     </ClockProvider>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useReducer, useState } from "react";
+import { useAwake } from "@/components/SleepProvider";
 import { shuffle } from "@/lib/photos";
 
 type Show = { order: string[]; index: number };
@@ -51,12 +52,13 @@ export function useSlideshow(photos: string[], intervalMs: number): string | und
     dispatch({ type: "sync", photos });
   }
 
-  const hasMany = show.order.length > 1;
+  const awake = useAwake();
+  const playing = awake && show.order.length > 1;
   useEffect(() => {
-    if (!hasMany) return;
+    if (!playing) return;
     const timer = setInterval(() => dispatch({ type: "advance" }), intervalMs);
     return () => clearInterval(timer);
-  }, [hasMany, intervalMs]);
+  }, [playing, intervalMs]);
 
   return show.order[show.index];
 }

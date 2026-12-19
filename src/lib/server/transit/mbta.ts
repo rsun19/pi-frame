@@ -11,12 +11,13 @@ type Prediction = Resource<
   { departure_time: string | null; schedule_relationship: string | null },
   { route: { data: Ref }; trip: { data: Ref } }
 >;
-type Route = Resource<{ short_name: string; long_name: string; color: string; text_color: string }>;
+type Route = Resource<{ type: number; short_name: string; long_name: string; color: string; text_color: string }>;
 type Trip = Resource<{ headsign: string }>;
 
 type PredictionsResponse = { data: Prediction[]; included?: Array<Route | Trip> };
 
 const SKIPPED = new Set(["CANCELLED", "SKIPPED"]);
+const BUS_ROUTE_TYPE = 3;
 
 export async function getMbtaDepartures(config: Config): Promise<Departure[]> {
   const url = new URL("https://api-v3.mbta.com/predictions");
@@ -25,7 +26,7 @@ export async function getMbtaDepartures(config: Config): Promise<Departure[]> {
     "filter[route_type]": config.MBTA_ROUTE_TYPES.join(","),
     include: "route,trip",
     "fields[prediction]": "departure_time,schedule_relationship",
-    "fields[route]": "short_name,long_name,color,text_color",
+    "fields[route]": "type,short_name,long_name,color,text_color",
     "fields[trip]": "headsign",
   }).toString();
 
@@ -38,7 +39,7 @@ export async function getMbtaDepartures(config: Config): Promise<Departure[]> {
 
   return response.data.flatMap((prediction): Departure[] => {
     const { departure_time, schedule_relationship } = prediction.attributes;
-    // Predictions without a departure time are trains ending their trip here.
+    // Predictions without a departure time are trips ending here.
     if (!departure_time || (schedule_relationship && SKIPPED.has(schedule_relationship))) return [];
 
     const route = lookup<Route>(prediction.relationships.route.data);
@@ -48,6 +49,7 @@ export async function getMbtaDepartures(config: Config): Promise<Departure[]> {
     return [
       {
         id: prediction.id,
+        mode: route.attributes.type === BUS_ROUTE_TYPE ? "bus" : "train",
         routeId: route.id,
         routeName: route.attributes.short_name || route.attributes.long_name.replace(/ Line$/, ""),
         color: route.attributes.color,
