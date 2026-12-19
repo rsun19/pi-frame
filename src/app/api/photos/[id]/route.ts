@@ -10,8 +10,9 @@ export function GET(request: NextRequest, { params }: RouteContext<"/api/photos/
     return new Response(new Uint8Array(image), {
       headers: {
         "Content-Type": "image/jpeg",
-        // A photo's ID never points at different bytes, so browsers can keep it forever.
-        "Cache-Control": "public, max-age=31536000, immutable",
+        // A photo's ID never points at different bytes, so the device can keep it forever;
+        // private keeps shared caches (a proxy, a CDN) from storing personal photos.
+        "Cache-Control": "private, max-age=31536000, immutable",
       },
     });
   });
