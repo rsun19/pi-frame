@@ -15,7 +15,6 @@ export function POST(request: Request) {
 export function DELETE(request: Request) {
   return apiResponse(async () => {
     assertAccess(request);
-    const deleted = await deletePhotos(await request.json().catch(() => null));
-    return Response.json({ deleted });
+    return Response.json(await deletePhotos(await request.json().catch(() => null)));
   });
 }

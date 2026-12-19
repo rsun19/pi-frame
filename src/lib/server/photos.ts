@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { PHOTO_SIZES, type PhotoVariant } from "@/lib/photos";
+import { type DeleteResult, PHOTO_SIZES, type PhotoVariant } from "@/lib/photos";
 import { ApiError } from "./api";
 import { liveSource } from "./live-source";
 import { dataDir } from "./storage";
@@ -61,13 +61,29 @@ export async function savePhoto(form: FormData): Promise<string> {
 
 const deleteSchema = z.object({ ids: z.array(z.string()).min(1).max(5000) });
 
-/** Deletes several photos at once (`{ ids }` from the manage page). Returns how many were deleted. */
-export async function deletePhotos(input: unknown): Promise<number> {
+/** Deletes one photo. Returns false if it was already gone (or its ID is not a photo ID). */
+async function deletePhoto(id: string): Promise<boolean> {
+  if (!ID_PATTERN.test(id)) return false;
+  try {
+    // The full image goes first: once it is gone the photo is out of the list.
+    await rm(await photoPath(id, "full"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  }
+  await rm(await photoPath(id, "thumb"), { force: true });
+  return true;
+}
+
+/**
+ * Deletes several photos at once (`{ ids }` from the manage page). Deletes every photo it can:
+ * one that is already gone or fails is skipped, not a reason to keep the rest.
+ */
+export async function deletePhotos(input: unknown): Promise<DeleteResult> {
   const parsed = deleteSchema.safeParse(input);
   if (!parsed.success) throw new ApiError("Choose the photos to delete", 400);
-  const ids = [...new Set(parsed.data.ids)];
-  // Resolve every path first, so one bad ID deletes nothing.
-  const files = await Promise.all(ids.flatMap((id) => [photoPath(id, "full"), photoPath(id, "thumb")]));
-  await Promise.all(files.map((file) => rm(file, { force: true })));
-  return ids.length;
+  const results = await Promise.allSettled([...new Set(parsed.data.ids)].map(deletePhoto));
+  for (const result of results) if (result.status === "rejected") console.error("Couldn't delete a photo", result.reason);
+  const deleted = results.filter((result) => result.status === "fulfilled" && result.value).length;
+  return { deleted, skipped: results.length - deleted };
 }

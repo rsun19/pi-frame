@@ -20,7 +20,7 @@ import { errorMessage, manageRequest } from "@/lib/client/api";
 import { preparePhoto } from "@/lib/client/prepare-photo";
 import { useLive } from "@/lib/client/useLive";
 import { LIVE_ENDPOINTS, type Live } from "@/lib/live";
-import { photoUrl } from "@/lib/photos";
+import { type DeleteResult, photoUrl } from "@/lib/photos";
 
 type Props = { initial: Live<string[]>; accessKey: string };
 type Progress = { done: number; total: number };
@@ -56,7 +56,7 @@ export function PhotoManager({ initial, accessKey }: Props) {
     // One at a time keeps the phone's memory use low and the Pi's load gentle.
     for (const [index, file] of files.entries()) {
       try {
-        await manageRequest(LIVE_ENDPOINTS.photos, accessKey, { method: "POST", body: await preparePhoto(file) });
+        const { deleted, skipped } = await manageRequest<DeleteResult>(LIVE_ENDPOINTS.photos, accessKey, { method: "POST", body: await preparePhoto(file) });
       } catch (error) {
         failures.push(`${file.name}: ${errorMessage(error)}`);
       }
@@ -73,12 +73,14 @@ export function PhotoManager({ initial, accessKey }: Props) {
   async function deleteChosen() {
     setDeleting(true);
     try {
-      await manageRequest(LIVE_ENDPOINTS.photos, accessKey, {
+      const { deleted, skipped } = await manageRequest<DeleteResult>(LIVE_ENDPOINTS.photos, accessKey, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids: chosen }),
       });
-      setMessage(`Deleted ${countPhotos(chosen.length)}`);
+      setMessage(
+        skipped ? `Deleted ${countPhotos(deleted)} · ${skipped} couldn't be deleted` : `Deleted ${countPhotos(deleted)}`,
+      );
       setSelected(new Set());
     } catch (error) {
       setFailed([errorMessage(error)]);

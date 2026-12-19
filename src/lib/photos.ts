@@ -21,3 +21,6 @@ export function shuffle<T>(items: readonly T[]): T[] {
   }
   return result;
 }
+
+/** What `DELETE /api/photos` answers: photos already gone or that failed are skipped. */
+export type DeleteResult = { deleted: number; skipped: number };
