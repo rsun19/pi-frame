@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
-import { apiResponse, assertAccess } from "@/lib/server/api";
-import { deletePhoto, readPhoto } from "@/lib/server/photos";
+import { apiResponse } from "@/lib/server/api";
+import { readPhoto } from "@/lib/server/photos";
 
 export function GET(request: NextRequest, { params }: RouteContext<"/api/photos/[id]">) {
   return apiResponse(async () => {
@@ -14,13 +14,5 @@ export function GET(request: NextRequest, { params }: RouteContext<"/api/photos/
         "Cache-Control": "public, max-age=31536000, immutable",
       },
     });
-  });
-}
-
-export function DELETE(request: NextRequest, { params }: RouteContext<"/api/photos/[id]">) {
-  return apiResponse(async () => {
-    assertAccess(request);
-    await deletePhoto((await params).id);
-    return new Response(null, { status: 204 });
   });
 }

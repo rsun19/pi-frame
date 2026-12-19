@@ -2,6 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { z } from "zod";
 import { PHOTO_SIZES, type PhotoVariant } from "@/lib/photos";
 import { ApiError } from "./api";
 import { liveSource } from "./live-source";
@@ -58,7 +59,15 @@ export async function savePhoto(form: FormData): Promise<string> {
   return id;
 }
 
-export async function deletePhoto(id: string): Promise<void> {
-  await rm(await photoPath(id, "full"), { force: true });
-  await rm(await photoPath(id, "thumb"), { force: true });
+const deleteSchema = z.object({ ids: z.array(z.string()).min(1).max(5000) });
+
+/** Deletes several photos at once (`{ ids }` from the manage page). Returns how many were deleted. */
+export async function deletePhotos(input: unknown): Promise<number> {
+  const parsed = deleteSchema.safeParse(input);
+  if (!parsed.success) throw new ApiError("Choose the photos to delete", 400);
+  const ids = [...new Set(parsed.data.ids)];
+  // Resolve every path first, so one bad ID deletes nothing.
+  const files = await Promise.all(ids.flatMap((id) => [photoPath(id, "full"), photoPath(id, "thumb")]));
+  await Promise.all(files.map((file) => rm(file, { force: true })));
+  return ids.length;
 }
