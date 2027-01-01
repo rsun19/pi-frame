@@ -1,12 +1,12 @@
 import { apiResponse, assertAccess } from "@/lib/server/api";
 import { liveRoute } from "@/lib/server/live-source";
-import { getScreen, saveScreen } from "@/lib/server/screen";
+import { getFrameSettings, saveFrameSettings } from "@/lib/server/settings";
 
-export const GET = liveRoute(getScreen);
+export const GET = liveRoute(getFrameSettings);
 
 export function PUT(request: Request) {
   return apiResponse(async () => {
     assertAccess(request);
-    return Response.json(await saveScreen(await request.json().catch(() => null)));
+    return Response.json(await saveFrameSettings(await request.json().catch(() => null)));
   });
 }

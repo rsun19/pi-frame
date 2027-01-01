@@ -56,7 +56,7 @@ export function PhotoManager({ initial, accessKey }: Props) {
     // One at a time keeps the phone's memory use low and the Pi's load gentle.
     for (const [index, file] of files.entries()) {
       try {
-        const { deleted, skipped } = await manageRequest<DeleteResult>(LIVE_ENDPOINTS.photos, accessKey, { method: "POST", body: await preparePhoto(file) });
+        await manageRequest(LIVE_ENDPOINTS.photos, accessKey, { method: "POST", body: await preparePhoto(file) });
       } catch (error) {
         failures.push(`${file.name}: ${errorMessage(error)}`);
       }

@@ -14,8 +14,18 @@ export const LIVE_ENDPOINTS = {
   transit: "/api/transit",
   calendar: "/api/calendar",
   photos: "/api/photos",
-  screen: "/api/screen",
+  settings: "/api/settings",
 } as const;
+
+const REFRESH_EVENT = "frame:refresh";
+
+/** Refreshes everything on the page now, e.g. after changing something on the frame itself. */
+export const refreshLive = () => window.dispatchEvent(new Event(REFRESH_EVENT));
+
+export function onRefreshLive(refresh: () => void): () => void {
+  window.addEventListener(REFRESH_EVENT, refresh);
+  return () => window.removeEventListener(REFRESH_EVENT, refresh);
+}
 
 export type LiveSourceName = keyof typeof LIVE_ENDPOINTS;
 
@@ -28,5 +38,5 @@ export const REFRESH_MS: Record<LiveSourceName, number> = {
   transit: 20_000,
   calendar: 5 * 60_000,
   photos: 60_000,
-  screen: 60_000,
+  settings: 60_000,
 };

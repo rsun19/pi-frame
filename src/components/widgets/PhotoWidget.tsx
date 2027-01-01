@@ -14,6 +14,7 @@ import { useSlideshow } from "@/lib/client/useSlideshow";
 import type { Live } from "@/lib/live";
 import { photoUrl } from "@/lib/photos";
 import { ExpandableCard } from "../ExpandableCard";
+import { useFrameSettings } from "../SettingsProvider";
 
 /** A sideways movement at least this long is a swipe, not a tap. */
 const SWIPE_PX = 40;
@@ -26,13 +27,13 @@ const NO_PHOTOS: string[] = [];
 type Props = {
   /** Photo IDs, already shuffled by the server. */
   initial: Live<string[]>;
-  intervalMs: number;
   qrCode: { url: string; image: string };
 };
 
-export function PhotoWidget({ initial, intervalMs, qrCode }: Props) {
+export function PhotoWidget({ initial, qrCode }: Props) {
   const [live] = useLive("photos", initial);
-  const { current, step } = useSlideshow(live.data ?? NO_PHOTOS, intervalMs);
+  const { slideshow } = useFrameSettings();
+  const { current, step } = useSlideshow(live.data ?? NO_PHOTOS, slideshow.seconds * 1000);
 
   if (!current) {
     return (

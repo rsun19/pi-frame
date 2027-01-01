@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAwake } from "@/components/SleepProvider";
-import { LIVE_ENDPOINTS, type Live, type LiveSourceName, REFRESH_MS } from "@/lib/live";
+import { LIVE_ENDPOINTS, type Live, type LiveSourceName, onRefreshLive, REFRESH_MS } from "@/lib/live";
 
 /**
  * Starts from the server-rendered value, then polls the source's API route.
@@ -34,7 +34,11 @@ export function useLive<T>(source: LiveSourceName, initial: Live<T>): [Live<T>, 
       void refresh();
     }
     const timer = setInterval(refresh, REFRESH_MS[source]);
-    return () => clearInterval(timer);
+    const stopListening = onRefreshLive(refresh);
+    return () => {
+      clearInterval(timer);
+      stopListening();
+    };
   }, [awake, refresh, source]);
 
   return [live, refresh];

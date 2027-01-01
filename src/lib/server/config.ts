@@ -39,8 +39,6 @@ const schema = z
     MTA_ROUTES: list.default([]),
 
     CALENDAR_DAYS: z.coerce.number().int().min(1).max(60).default(14),
-
-    PHOTO_INTERVAL_SECONDS: z.coerce.number().int().min(5).default(20),
   })
   .superRefine((env, ctx) => {
     if (env.TRANSIT_PROVIDER === "mbta" && !env.MBTA_STOP_ID) {

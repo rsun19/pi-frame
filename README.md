@@ -11,7 +11,9 @@ Tap any card to open it full screen (on the weather card, tap the top or "See mo
 
 An open card closes itself after 90 seconds without a touch.
 
-At night (11 pm to 7 am unless you change it) the screen goes dark and the Pi turns the display's signal off. A tap wakes it for 5 minutes, and that tap never opens a card. Set the hours on the phone page's Settings tab.
+At night (11 pm to 7 am unless you change it) the screen goes dark and the Pi turns the display's signal off. A tap wakes it for 5 minutes, and that tap never opens a card. Set the hours on the Settings tab.
+
+To change settings on the frame itself, swipe down from the top edge or tap the small handle there. Text fields open an on-screen keyboard.
 
 ## How it works
 
@@ -51,11 +53,11 @@ Open http://localhost:3000 for the dashboard and http://localhost:3000/manage?ke
 
 ## Configure
 
-The screen schedule and calendars are set on the phone page. Everything else is an environment variable, documented in `.env.example`.
+Photo timing, the screen schedule and calendars are set on the phone page or the frame. Everything else is an environment variable, documented in `.env.example`.
 
 - **Station**: for the MBTA, set `MBTA_STOP_ID` (e.g. `place-pktrm`) and `STATION_NAME`. `MBTA_ROUTE_TYPES` picks the modes (buses are `3`). For NYC, set `TRANSIT_PROVIDER=mta`, `MTA_STOP_IDS` (e.g. `A27`) and `MTA_ROUTES` (e.g. `A,C,E`).
 - **Weather**: set `LATITUDE`, `LONGITUDE` and `LOCATION_NAME`. weather.gov asks apps to name themselves in `NWS_USER_AGENT`.
-- **Screen hours**: on the phone page's Settings tab, in `TIME_ZONE`. Turn the schedule off to keep the screen on around the clock.
+- **Photo timing and screen hours**: on the Settings tab, on the phone page or on the frame itself. Hours are in `TIME_ZONE`. Turn the schedule off to keep the screen on around the clock.
 - **Phone page**: set `PUBLIC_URL` to the address phones use to reach the Pi (e.g. `http://frame.local:3000`), and set `ACCESS_KEY` to a random string. Both go into the QR code.
 - **Calendars** are added on the phone page, not in settings: in Google Calendar, open Settings → your calendar → Integrate calendar, and paste "Secret address in iCal format". The address stays on the Pi; the phone page only shows each calendar's name. No Google sign-in is needed.
 

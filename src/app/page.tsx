@@ -3,6 +3,8 @@ import Skeleton from "@mui/material/Skeleton";
 import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
 import { ClockProvider } from "@/components/ClockProvider";
+import { SettingsPanel } from "@/components/SettingsPanel";
+import { SettingsProvider } from "@/components/SettingsProvider";
 import { SleepProvider } from "@/components/SleepProvider";
 import { CalendarWidget } from "@/components/widgets/CalendarWidget";
 import { PhotoWidget } from "@/components/widgets/PhotoWidget";
@@ -13,7 +15,7 @@ import { getManageQrCode } from "@/lib/server/api";
 import { getCalendar } from "@/lib/server/calendar";
 import { getConfig } from "@/lib/server/config";
 import { getPhotos } from "@/lib/server/photos";
-import { getScreen } from "@/lib/server/screen";
+import { getFrameSettings } from "@/lib/server/settings";
 import { getTransit } from "@/lib/server/transit";
 import { getWeather } from "@/lib/server/weather";
 
@@ -35,34 +37,39 @@ async function Dashboard() {
 
   return (
     <ClockProvider initialNow={Date.now()} timeZone={config.TIME_ZONE} locale={config.LOCALE}>
-      <SleepProvider initial={await getScreen()}>
-        <Box
-          component="main"
-          sx={{
-            height: "100dvh",
-            p: 1.5,
-            gap: 1.5,
-            display: "grid",
-            gridTemplateColumns: "minmax(0, 7fr) minmax(0, 5fr)",
-            gridTemplateRows: "auto minmax(0, 3fr) minmax(0, 2fr)",
-            gridTemplateAreas: `"photo weather" "photo transit" "photo calendar"`,
-            overflow: "hidden",
-          }}
-        >
-          <Area name="photo">
-            <PhotoCard intervalMs={config.PHOTO_INTERVAL_SECONDS * 1000} />
-          </Area>
-          <Area name="weather">
-            <WeatherCard />
-          </Area>
-          <Area name="transit">
-            <TransitCard />
-          </Area>
-          <Area name="calendar">
-            <CalendarCard />
-          </Area>
-        </Box>
-      </SleepProvider>
+      <SettingsProvider initial={await getFrameSettings()}>
+        <SleepProvider>
+          <Box
+            component="main"
+            sx={{
+              height: "100dvh",
+              p: 1.5,
+              gap: 1.5,
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 7fr) minmax(0, 5fr)",
+              gridTemplateRows: "auto minmax(0, 3fr) minmax(0, 2fr)",
+              gridTemplateAreas: `"photo weather" "photo transit" "photo calendar"`,
+              overflow: "hidden",
+              // Leaves vertical movement to the swipe that opens the settings panel.
+              touchAction: "pan-x",
+            }}
+          >
+            <Area name="photo">
+              <PhotoCard />
+            </Area>
+            <Area name="weather">
+              <WeatherCard />
+            </Area>
+            <Area name="transit">
+              <TransitCard />
+            </Area>
+            <Area name="calendar">
+              <CalendarCard />
+            </Area>
+          </Box>
+          <SettingsPanel accessKey={config.ACCESS_KEY ?? ""} />
+        </SleepProvider>
+      </SettingsProvider>
     </ClockProvider>
   );
 }
@@ -75,10 +82,10 @@ function Area({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-async function PhotoCard({ intervalMs }: { intervalMs: number }) {
+async function PhotoCard() {
   const [photos, qrCode] = await Promise.all([getPhotos(), getManageQrCode()]);
   const initial = { ...photos, data: photos.data && shuffle(photos.data) };
-  return <PhotoWidget initial={initial} intervalMs={intervalMs} qrCode={qrCode} />;
+  return <PhotoWidget initial={initial} qrCode={qrCode} />;
 }
 
 async function WeatherCard() {

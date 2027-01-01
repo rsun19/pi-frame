@@ -33,3 +33,9 @@ export function addDays(key: string, days: number): string {
 export function formatDayKey(key: string, locale: string, options: Intl.DateTimeFormatOptions): string {
   return formatter(locale, { ...options, timeZone: "UTC" }).format(dayKeyToUtcNoon(key));
 }
+
+/** "23:00" as the locale writes it, e.g. "11:00 PM". */
+export function formatTimeOfDay(time: string, locale: string): string {
+  const options = { hour: "numeric", minute: "2-digit", timeZone: "UTC" } as const;
+  return formatter(locale, options).format(Date.parse(`1970-01-01T${time}Z`));
+}

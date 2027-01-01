@@ -7,23 +7,29 @@ import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import { type ReactNode, useState } from "react";
 
-type Props = { photos: ReactNode; calendars: ReactNode; settings: ReactNode };
+const TABS = [
+  { id: "photos", label: "Photos", icon: <PhotoLibraryIcon /> },
+  { id: "settings", label: "Settings", icon: <SettingsIcon /> },
+  { id: "calendars", label: "Calendars", icon: <CalendarMonthIcon /> },
+] as const;
 
-/** All panels stay mounted so switching tabs keeps their state and lists current. */
-export function ManageTabs({ photos, calendars, settings }: Props) {
-  const [tab, setTab] = useState(0);
-  const panels = [photos, calendars, settings];
+type TabId = (typeof TABS)[number]["id"];
+
+/** Shows a tab for each panel given. All panels stay mounted so switching keeps their state and lists current. */
+export function ManageTabs({ panels }: { panels: Partial<Record<TabId, ReactNode>> }) {
+  const tabs = TABS.filter(({ id }) => panels[id]);
+  const [current, setCurrent] = useState<TabId>(tabs[0].id);
 
   return (
     <>
-      <Tabs value={tab} onChange={(_, value: number) => setTab(value)} variant="fullWidth">
-        <Tab icon={<PhotoLibraryIcon />} label="Photos" />
-        <Tab icon={<CalendarMonthIcon />} label="Calendars" />
-        <Tab icon={<SettingsIcon />} label="Settings" />
+      <Tabs value={current} onChange={(_, id: TabId) => setCurrent(id)} variant="fullWidth">
+        {tabs.map(({ id, label, icon }) => (
+          <Tab key={id} value={id} label={label} icon={icon} />
+        ))}
       </Tabs>
-      {panels.map((panel, index) => (
-        <Box key={index} role="tabpanel" hidden={tab !== index} sx={{ pt: 3 }}>
-          {panel}
+      {tabs.map(({ id }) => (
+        <Box key={id} role="tabpanel" hidden={current !== id} sx={{ pt: 3 }}>
+          {panels[id]}
         </Box>
       ))}
     </>

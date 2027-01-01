@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { WAKE_MINUTES } from "@/lib/screen";
+import { DEFAULT_SETTINGS, SLIDE_SECONDS } from "@/lib/settings";
 import { getConfig } from "./config";
 
 /** A folder inside DATA_DIR, created on first use. */
@@ -15,16 +16,20 @@ export async function dataDir(...segments: string[]): Promise<string> {
 const calendarSchema = z.object({ id: z.string(), name: z.string(), url: z.url() });
 const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
-export const screenSchema = z.object({
-  scheduled: z.boolean().default(true),
-  onFrom: timeOfDay.default("07:00"),
-  onUntil: timeOfDay.default("23:00"),
-  wakeMinutes: z.number().int().min(WAKE_MINUTES.min).max(WAKE_MINUTES.max).default(5),
+export const frameSettingsSchema = z.object({
+  screen: z.object({
+    scheduled: z.boolean(),
+    onFrom: timeOfDay,
+    onUntil: timeOfDay,
+    wakeMinutes: z.number().int().min(WAKE_MINUTES.min).max(WAKE_MINUTES.max),
+  }),
+  slideshow: z.object({ seconds: z.number().int().min(SLIDE_SECONDS.min).max(SLIDE_SECONDS.max) }),
 });
 
 const settingsSchema = z.object({
   calendars: z.array(calendarSchema).default([]),
-  screen: screenSchema.prefault({}),
+  screen: frameSettingsSchema.shape.screen.default(DEFAULT_SETTINGS.screen),
+  slideshow: frameSettingsSchema.shape.slideshow.default(DEFAULT_SETTINGS.slideshow),
 });
 
 export type StoredCalendar = z.infer<typeof calendarSchema>;

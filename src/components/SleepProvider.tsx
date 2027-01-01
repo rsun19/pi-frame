@@ -3,9 +3,8 @@ import Box from "@mui/material/Box";
 import Fade from "@mui/material/Fade";
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { useClock } from "@/components/ClockProvider";
-import { useLive } from "@/lib/client/useLive";
-import type { Live } from "@/lib/live";
-import { isScreenOn, type ScreenSettings } from "@/lib/screen";
+import { useFrameSettings } from "@/components/SettingsProvider";
+import { isScreenOn } from "@/lib/screen";
 
 /** Outside a SleepProvider (e.g. the phone page) everything is always awake. */
 const AwakeContext = createContext(true);
@@ -13,19 +12,16 @@ const AwakeContext = createContext(true);
 /** False while the frame is asleep: polling and the slideshow pause so the Pi idles. */
 export const useAwake = () => useContext(AwakeContext);
 
-type Props = { initial: Live<ScreenSettings>; children: ReactNode };
-
 /**
  * Outside its scheduled hours the frame goes black. A tap wakes it for a few minutes, and only
  * wakes it: the black cover sits above everything and takes the whole tap, so nothing underneath
  * opens. On the Pi, the kiosk then powers the display off (see deploy/kiosk/screen-power).
  */
-export function SleepProvider({ initial, children }: Props) {
-  // This runs outside the context below, so schedule changes arrive even while asleep.
-  const [{ data: screen }] = useLive<ScreenSettings>("screen", initial);
+export function SleepProvider({ children }: { children: ReactNode }) {
+  const { screen } = useFrameSettings();
   const { now, timeZone } = useClock();
   const [lastTouch, setLastTouch] = useState(0);
-  const awake = !screen || isScreenOn(screen, now, lastTouch, timeZone);
+  const awake = isScreenOn(screen, now, lastTouch, timeZone);
 
   useEffect(() => {
     // While asleep only the cover's click counts, so the whole tap (down, up, click) lands on it.
