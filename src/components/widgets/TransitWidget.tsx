@@ -8,7 +8,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useLive } from "@/lib/client/useLive";
 import type { Live } from "@/lib/live";
-import type { Departure, TransitBoard } from "@/lib/types";
+import type { Departure, TransitBoard, TransitMode } from "@/lib/types";
 import { useClock } from "../ClockProvider";
 import { ExpandableCard } from "../ExpandableCard";
 import { FitList } from "../FitList";
@@ -42,8 +42,10 @@ export function TransitWidget({ initial }: { initial: Live<TransitBoard> }) {
   const [live] = useLive("transit", initial);
   const { now } = useClock();
   const groups = groupDepartures(live.data?.departures ?? [], now);
-  const trains = groups.filter((group) => group.first.mode === "train");
-  const buses = groups.filter((group) => group.first.mode === "bus");
+  const ofMode = (mode: TransitMode) => groups.filter((group) => group.first.mode === mode);
+  // Subway lines stay on top, even when a commuter train leaves sooner.
+  const trains = [...ofMode("subway"), ...ofMode("train")];
+  const buses = ofMode("bus");
 
   return (
     <ExpandableCard

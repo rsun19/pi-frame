@@ -46,8 +46,8 @@ export type Weather = {
   alerts: WeatherAlert[];
 };
 
-/** Buses get a compact line on the card; everything else (trains, ferries) gets full rows. */
-export type TransitMode = "train" | "bus";
+/** Buses get a compact line on the card; subways, then other trains (and ferries), get full rows. */
+export type TransitMode = "subway" | "train" | "bus";
 
 export type Departure = {
   id: string;

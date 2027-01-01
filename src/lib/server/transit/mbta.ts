@@ -1,5 +1,5 @@
 import "server-only";
-import type { Departure } from "@/lib/types";
+import type { Departure, TransitMode } from "@/lib/types";
 import type { Config } from "../config";
 import { fetchJson } from "../http";
 
@@ -17,7 +17,8 @@ type Trip = Resource<{ headsign: string }>;
 type PredictionsResponse = { data: Prediction[]; included?: Array<Route | Trip> };
 
 const SKIPPED = new Set(["CANCELLED", "SKIPPED"]);
-const BUS_ROUTE_TYPE = 3;
+/** GTFS route types: light rail and subway, then bus. Commuter rail and ferries count as trains. */
+const MODES: Record<number, TransitMode> = { 0: "subway", 1: "subway", 3: "bus" };
 
 export async function getMbtaDepartures(config: Config): Promise<Departure[]> {
   const url = new URL("https://api-v3.mbta.com/predictions");
@@ -49,7 +50,7 @@ export async function getMbtaDepartures(config: Config): Promise<Departure[]> {
     return [
       {
         id: prediction.id,
-        mode: route.attributes.type === BUS_ROUTE_TYPE ? "bus" : "train",
+        mode: MODES[route.attributes.type] ?? "train",
         routeId: route.id,
         routeName: route.attributes.short_name || route.attributes.long_name.replace(/ Line$/, ""),
         color: route.attributes.color,
