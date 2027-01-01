@@ -50,6 +50,7 @@ echo "==> Letting $RUN_USER use the screen and touch input"
 sudo usermod -aG video,render,input "$RUN_USER"
 sudo install -d /etc/frame/kiosk
 sudo install -m 644 "$HERE/kiosk/rc.xml" "$HERE/kiosk/autostart" /etc/frame/kiosk/
+sudo install -m 755 "$HERE/kiosk/screen-power" /etc/frame/kiosk/
 
 echo "==> Installing services"
 for unit in frame.service kiosk.service; do

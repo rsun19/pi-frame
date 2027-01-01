@@ -18,7 +18,6 @@ StandardOutput=journal
 StandardError=journal
 UtmpIdentifier=tty1
 UtmpMode=user
-EnvironmentFile=/etc/frame.env
 # Wait until the dashboard answers so the screen never shows an error page at boot.
 ExecStartPre=/bin/sh -c 'until curl -sf -o /dev/null http://localhost:3000/; do sleep 1; done'
 ExecStart=/usr/bin/labwc --config-dir /etc/frame/kiosk

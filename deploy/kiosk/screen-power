@@ -1,0 +1,24 @@
+#!/bin/sh
+# Turns the display's signal off and on to match the schedule set on the phone page. Started by
+# autostart. The dashboard decides (it knows the schedule and time zone); this only reports how long
+# ago the screen was touched. Most HDMI screens switch their backlight off without a signal.
+
+# Exists while nobody is touching the screen; its age is the time since the last touch.
+idle_file="${XDG_RUNTIME_DIR:-/tmp}/frame-idle"
+rm -f "$idle_file"
+
+# A touch lights the display at once, without waiting for the loop below.
+swayidle -w \
+  timeout 1 "touch '$idle_file'" \
+  resume "rm -f '$idle_file'; wlopm --on '*'" &
+
+while sleep 30; do
+  idle=0
+  if touched=$(stat -c %Y "$idle_file" 2>/dev/null); then idle=$(($(date +%s) - touched)); fi
+
+  case "$(curl -sf -m 10 "http://localhost:3000/api/screen/power?idle=$idle")" in
+    on) wlopm --on '*' ;;
+    # Skip it if someone touched the screen while we were asking.
+    off) if [ -e "$idle_file" ]; then wlopm --off '*'; fi ;;
+  esac
+done

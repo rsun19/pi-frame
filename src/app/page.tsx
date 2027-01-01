@@ -13,6 +13,7 @@ import { getManageQrCode } from "@/lib/server/api";
 import { getCalendar } from "@/lib/server/calendar";
 import { getConfig } from "@/lib/server/config";
 import { getPhotos } from "@/lib/server/photos";
+import { getScreen } from "@/lib/server/screen";
 import { getTransit } from "@/lib/server/transit";
 import { getWeather } from "@/lib/server/weather";
 
@@ -34,7 +35,7 @@ async function Dashboard() {
 
   return (
     <ClockProvider initialNow={Date.now()} timeZone={config.TIME_ZONE} locale={config.LOCALE}>
-      <SleepProvider sleepAfterMs={config.SCREEN_SLEEP_MINUTES * 60_000}>
+      <SleepProvider initial={await getScreen()}>
         <Box
           component="main"
           sx={{

@@ -2,14 +2,16 @@
 
 A touchscreen photo frame and home dashboard for a Raspberry Pi Zero 2 W and a 7" HDMI touchscreen.
 
-- **Photos**: a shuffled slideshow, the biggest card. Scan the QR code with a phone to add photos or calendars.
+- **Photos**: a shuffled slideshow, the biggest card. Scan the QR code with a phone to add photos or calendars and change settings.
 - **Weather and clock**: current conditions, a swipeable hourly strip, a 7-day forecast with chance and amount of rain or snow, and weather alerts, all from the [National Weather Service](https://www.weather.gov/documentation/services-web-api) (US only, no key).
 - **Trains and buses**: live departures from the MBTA (subway, commuter rail and buses), or the NYC subway by changing one setting.
 - **Calendar**: upcoming events from Google Calendar (or any iCal feed).
 
 Tap any card to open it full screen (on the weather card, tap the top or "See more"; the hourly strip just scrolls).
 
-After 10 minutes without a touch the screen goes dark and the Pi turns the display's signal off. A tap wakes it, like a phone, and that tap never opens a card. It closes itself after 90 seconds without a touch.
+An open card closes itself after 90 seconds without a touch.
+
+At night (11 pm to 7 am unless you change it) the screen goes dark and the Pi turns the display's signal off. A tap wakes it for 5 minutes, and that tap never opens a card. Set the hours on the phone page's Settings tab.
 
 ## How it works
 
@@ -17,7 +19,7 @@ After 10 minutes without a touch the screen goes dark and the Pi turns the displ
 - **The Pi does very little work.** The server caches every upstream API in memory and shares it between page renders and API calls. A failed refresh keeps the last good data, and the card shows a warning icon.
 - **Photos are resized on the phone** before upload (1920px JPEG plus a 480px thumbnail). The Pi only stores and serves files.
 - **Display**: [Cog](https://github.com/Igalia/cog) (WPE WebKit) runs inside [labwc](https://labwc.github.io), a tiny compositor, with no desktop. That leaves room in the Zero 2 W's 512 MB.
-- **Power**: while asleep the page stops polling and the slideshow pauses, so the Pi idles. `swayidle` and `wlopm` turn the HDMI signal off and back on at the next touch (the same tools Raspberry Pi OS uses for screen blanking). Bluetooth is switched off.
+- **Power**: while asleep the page stops polling and the slideshow pauses, so the Pi idles. `deploy/kiosk/screen-power` asks the dashboard whether the screen should be on, then `wlopm` turns the HDMI signal off or on; `swayidle` turns it on at a touch (the same tools Raspberry Pi OS uses for screen blanking). Bluetooth is switched off.
 - **Time**: the Pi has no battery-backed clock, so it sets the time from the internet (NTP) at boot. The dashboard starts after the first sync, or after 90 seconds without Wi-Fi. All times are shown in `TIME_ZONE`, daylight saving included.
 
 | Source | Refresh | Notes |
@@ -45,15 +47,15 @@ cp .env.example .env.local   # then edit
 npm run dev
 ```
 
-Open http://localhost:3000 for the dashboard and http://localhost:3000/manage?key=YOUR_ACCESS_KEY for the phone page (photos and calendars). `npm run preview` runs the production build the same way the Pi does.
+Open http://localhost:3000 for the dashboard and http://localhost:3000/manage?key=YOUR_ACCESS_KEY for the phone page (photos, calendars and settings). `npm run preview` runs the production build the same way the Pi does.
 
 ## Configure
 
-All settings are environment variables. `.env.example` documents each one.
+The screen schedule and calendars are set on the phone page. Everything else is an environment variable, documented in `.env.example`.
 
 - **Station**: for the MBTA, set `MBTA_STOP_ID` (e.g. `place-pktrm`) and `STATION_NAME`. `MBTA_ROUTE_TYPES` picks the modes (buses are `3`). For NYC, set `TRANSIT_PROVIDER=mta`, `MTA_STOP_IDS` (e.g. `A27`) and `MTA_ROUTES` (e.g. `A,C,E`).
 - **Weather**: set `LATITUDE`, `LONGITUDE` and `LOCATION_NAME`. weather.gov asks apps to name themselves in `NWS_USER_AGENT`.
-- **Screen sleep**: `SCREEN_SLEEP_MINUTES` (default 10; `0` keeps the screen on).
+- **Screen hours**: on the phone page's Settings tab, in `TIME_ZONE`. Turn the schedule off to keep the screen on around the clock.
 - **Phone page**: set `PUBLIC_URL` to the address phones use to reach the Pi (e.g. `http://frame.local:3000`), and set `ACCESS_KEY` to a random string. Both go into the QR code.
 - **Calendars** are added on the phone page, not in settings: in Google Calendar, open Settings → your calendar → Integrate calendar, and paste "Secret address in iCal format". The address stays on the Pi; the phone page only shows each calendar's name. No Google sign-in is needed.
 

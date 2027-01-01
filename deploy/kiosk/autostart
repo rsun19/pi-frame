@@ -1,14 +1,6 @@
-# Run by labwc when the kiosk session starts (see kiosk.service). Settings come from /etc/frame.env.
+# Run by labwc when the kiosk session starts (see kiosk.service).
 
-minutes="${SCREEN_SLEEP_MINUTES:-10}"
-if [ "$minutes" -gt 0 ]; then
-  # Turn the display's signal off when idle and back on at the next touch. Most HDMI screens then
-  # switch their backlight off. The dashboard shows its black sleep screen 5 seconds earlier, so
-  # the waking tap only wakes it and never opens a card.
-  swayidle -w \
-    timeout "$((minutes * 60 + 5))" "wlopm --off '*'" \
-    resume "wlopm --on '*'" &
-fi
+/etc/frame/kiosk/screen-power &
 
 # If the browser ever exits, end the session so systemd restarts the whole kiosk.
 (cog --platform=wl http://localhost:3000/; labwc --exit) &

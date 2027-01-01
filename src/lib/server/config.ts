@@ -41,8 +41,6 @@ const schema = z
     CALENDAR_DAYS: z.coerce.number().int().min(1).max(60).default(14),
 
     PHOTO_INTERVAL_SECONDS: z.coerce.number().int().min(5).default(20),
-    /** Minutes without a touch before the screen sleeps; 0 keeps it on. The kiosk reads it too. */
-    SCREEN_SLEEP_MINUTES: z.coerce.number().int().min(0).default(10),
   })
   .superRefine((env, ctx) => {
     if (env.TRANSIT_PROVIDER === "mbta" && !env.MBTA_STOP_ID) {

@@ -14,6 +14,7 @@ export const LIVE_ENDPOINTS = {
   transit: "/api/transit",
   calendar: "/api/calendar",
   photos: "/api/photos",
+  screen: "/api/screen",
 } as const;
 
 export type LiveSourceName = keyof typeof LIVE_ENDPOINTS;
@@ -27,4 +28,5 @@ export const REFRESH_MS: Record<LiveSourceName, number> = {
   transit: 20_000,
   calendar: 5 * 60_000,
   photos: 60_000,
+  screen: 60_000,
 };

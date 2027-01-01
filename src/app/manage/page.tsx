@@ -9,9 +9,11 @@ import { Suspense } from "react";
 import { CalendarManager } from "@/components/CalendarManager";
 import { ManageTabs } from "@/components/ManageTabs";
 import { PhotoManager } from "@/components/PhotoManager";
+import { ScreenManager } from "@/components/ScreenManager";
 import { isAccessKeyValid } from "@/lib/server/api";
 import { listCalendars } from "@/lib/server/calendar";
 import { getPhotos } from "@/lib/server/photos";
+import { readSettings } from "@/lib/server/storage";
 
 export const metadata: Metadata = { title: "Manage · Frame" };
 
@@ -24,7 +26,7 @@ export default function ManagePage({ searchParams }: PageProps<"/manage">) {
           <Typography variant="h2" component="h1">
             Frame
           </Typography>
-          <Typography color="text.secondary">Add photos to the slideshow and calendars to “Coming up”.</Typography>
+          <Typography color="text.secondary">Add photos and calendars, and choose when the screen is on.</Typography>
         </Stack>
         <Suspense fallback={<Skeleton variant="rounded" height={240} />}>
           <Manager searchParams={searchParams} />
@@ -43,11 +45,12 @@ async function Manager({ searchParams }: Pick<PageProps<"/manage">, "searchParam
     return <Alert severity="info">Scan the QR code on the frame to open this page.</Alert>;
   }
 
-  const [photos, calendars] = await Promise.all([getPhotos(), listCalendars()]);
+  const [photos, calendars, { screen }] = await Promise.all([getPhotos(), listCalendars(), readSettings()]);
   return (
     <ManageTabs
       photos={<PhotoManager initial={photos} accessKey={accessKey} />}
       calendars={<CalendarManager initial={calendars} accessKey={accessKey} />}
+      settings={<ScreenManager initial={screen} accessKey={accessKey} />}
     />
   );
 }
