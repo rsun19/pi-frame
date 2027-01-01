@@ -29,6 +29,7 @@ export function SettingsPanel({ accessKey }: { accessKey: string }) {
   useSwipeDown(() => setOpen(true), awake && !open);
 
   const close = () => {
+    if (!open) return;
     setOpen(false);
     // Show what was changed right away instead of at the next refresh.
     refreshLive();

@@ -14,8 +14,14 @@ const schema = z
     LOCALE: z.string().default("en-US"),
     /** Address phones use to reach the frame, e.g. http://frame.local:3000 (encoded in the QR code). */
     PUBLIC_URL: z.url().default("http://localhost:3000"),
-    /** Optional secret required to manage photos and calendars. It is included in the QR code. */
-    ACCESS_KEY: z.string().min(8).optional(),
+    /**
+     * Optional secret required to change anything. It is part of the QR code's address and of the one
+     * the kiosk opens, so it must not need escaping there.
+     */
+    ACCESS_KEY: z
+      .string()
+      .regex(/^[\w-]{8,}$/, "Use 8 or more letters, numbers, - or _")
+      .optional(),
     /** Uploaded photos and settings changed from the manage page live here. */
     DATA_DIR: z.string().default("data"),
 

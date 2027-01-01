@@ -24,10 +24,13 @@ const fadeIn = keyframes`from { opacity: 0; } to { opacity: 1; }`;
 /** A stable empty list: a fresh `[]` each render would look like a new photo list to the slideshow. */
 const NO_PHOTOS: string[] = [];
 
+type QrCode = { url: string; image: string };
+
 type Props = {
   /** Photo IDs, already shuffled by the server. */
   initial: Live<string[]>;
-  qrCode: { url: string; image: string };
+  /** Opens the phone page. Only given on the frame itself, because it contains the access key. */
+  qrCode?: QrCode;
 };
 
 export function PhotoWidget({ initial, qrCode }: Props) {
@@ -36,9 +39,10 @@ export function PhotoWidget({ initial, qrCode }: Props) {
   const { current, step } = useSlideshow(live.data ?? NO_PHOTOS, slideshow.seconds * 1000);
 
   if (!current) {
+    const empty = qrCode ? <UploadPrompt qrCode={qrCode} large /> : <NoPhotos />;
     return (
-      <ExpandableCard live={live} expanded={<UploadPrompt qrCode={qrCode} large />}>
-        <UploadPrompt qrCode={qrCode} large />
+      <ExpandableCard live={live} expanded={empty}>
+        {empty}
       </ExpandableCard>
     );
   }
@@ -53,9 +57,11 @@ export function PhotoWidget({ initial, qrCode }: Props) {
             <PhotoStage id={current} fit="contain" />
           </Swipeable>
           <PhotoArrows step={step} />
-          <Paper sx={{ position: "absolute", left: 16, bottom: 16, p: 1.5, opacity: 0.9 }}>
-            <UploadPrompt qrCode={qrCode} />
-          </Paper>
+          {qrCode && (
+            <Paper sx={{ position: "absolute", left: 16, bottom: 16, p: 1.5, opacity: 0.9 }}>
+              <UploadPrompt qrCode={qrCode} />
+            </Paper>
+          )}
         </Box>
       }
       footer={<PhotoArrows step={step} />}
@@ -168,7 +174,9 @@ function PhotoStage({ id, fit }: { id: string; fit: "cover" | "contain" }) {
   );
 }
 
-function UploadPrompt({ qrCode, large = false }: { qrCode: Props["qrCode"]; large?: boolean }) {
+const NoPhotos = () => <Typography color="text.secondary">No photos yet</Typography>;
+
+function UploadPrompt({ qrCode, large = false }: { qrCode: QrCode; large?: boolean }) {
   return (
     <Stack
       direction={large ? "column" : "row"}

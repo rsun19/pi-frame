@@ -1,8 +1,8 @@
 import { apiResponse, assertAccess } from "@/lib/server/api";
 import { liveRoute } from "@/lib/server/live-source";
-import { getFrameSettings, saveFrameSettings } from "@/lib/server/settings";
+import { getFrameState, saveFrameSettings } from "@/lib/server/settings";
 
-export const GET = liveRoute(getFrameSettings);
+export const GET = liveRoute(getFrameState);
 
 export function PUT(request: Request) {
   return apiResponse(async () => {

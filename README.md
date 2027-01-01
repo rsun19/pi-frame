@@ -11,7 +11,9 @@ Tap any card to open it full screen (on the weather card, tap the top or "See mo
 
 An open card closes itself after 90 seconds without a touch.
 
-At night (11 pm to 7 am unless you change it) the screen goes dark and the Pi turns the display's signal off. A tap wakes it for 5 minutes, and that tap never opens a card. Set the hours on the Settings tab.
+At night (11 pm to 7 am unless you change it) the screen goes dark and the Pi turns the display's signal off. A tap wakes it for 5 minutes, and that tap never opens a card. Set the hours on the Settings tab. "Turn off now" there keeps the screen off until someone taps it, for when you go out.
+
+Everything refreshes the moment the screen wakes.
 
 To change settings on the frame itself, swipe down from the top edge or tap the small handle there. Text fields open an on-screen keyboard.
 
@@ -26,10 +28,10 @@ To change settings on the frame itself, swipe down from the top edge or tap the 
 
 | Source | Refresh | Notes |
 | --- | --- | --- |
-| Weather | 10 min | NWS gridpoint forecast, latest station observation and active alerts |
-| Trains and buses | 20 s | MBTA V3 API (JSON) or MTA GTFS-Realtime (protobuf), no key needed |
+| Weather | 5 min | NWS gridpoint forecast, latest station observation and active alerts |
+| Trains and buses | 10 s (MTA 30 s) | MBTA V3 API (JSON) or MTA GTFS-Realtime (protobuf), no key needed |
 | Calendar | 5 min | Secret iCal addresses added from the phone; repeating events are expanded |
-| Photos | 60 s | New uploads play next |
+| Photos and settings | 15 s | Read from the Pi itself; new uploads play next |
 
 ```
 src/
@@ -49,7 +51,7 @@ cp .env.example .env.local   # then edit
 npm run dev
 ```
 
-Open http://localhost:3000 for the dashboard and http://localhost:3000/manage?key=YOUR_ACCESS_KEY for the phone page (photos, calendars and settings). `npm run preview` runs the production build the same way the Pi does.
+Open http://localhost:3000/?key=YOUR_ACCESS_KEY for the dashboard (without the key it has no QR code or settings) and http://localhost:3000/manage?key=YOUR_ACCESS_KEY for the phone page (photos, calendars and settings). `npm run preview` runs the production build the same way the Pi does.
 
 ## Configure
 
@@ -58,7 +60,7 @@ Photo timing, the screen schedule and calendars are set on the phone page or the
 - **Station**: for the MBTA, set `MBTA_STOP_ID` (e.g. `place-pktrm`) and `STATION_NAME`. `MBTA_ROUTE_TYPES` picks the modes (buses are `3`). For NYC, set `TRANSIT_PROVIDER=mta`, `MTA_STOP_IDS` (e.g. `A27`) and `MTA_ROUTES` (e.g. `A,C,E`).
 - **Weather**: set `LATITUDE`, `LONGITUDE` and `LOCATION_NAME`. weather.gov asks apps to name themselves in `NWS_USER_AGENT`.
 - **Photo timing and screen hours**: on the Settings tab, on the phone page or on the frame itself. Hours are in `TIME_ZONE`. Turn the schedule off to keep the screen on around the clock.
-- **Phone page**: set `PUBLIC_URL` to the address phones use to reach the Pi (e.g. `http://frame.local:3000`), and set `ACCESS_KEY` to a random string. Both go into the QR code.
+- **Phone page**: set `PUBLIC_URL` to the address phones use to reach the Pi (e.g. `http://frame.local:3000`), and set `ACCESS_KEY` to 8 or more random letters and numbers. Both go into the QR code. Other devices on your Wi-Fi can view the dashboard, but only the frame's own screen shows the QR code and settings.
 - **Calendars** are added on the phone page, not in settings: in Google Calendar, open Settings → your calendar → Integrate calendar, and paste "Secret address in iCal format". The address stays on the Pi; the phone page only shows each calendar's name. No Google sign-in is needed.
 
 ## Set up the Pi

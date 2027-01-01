@@ -1,4 +1,5 @@
 "use client";
+import BedtimeIcon from "@mui/icons-material/Bedtime";
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import FormControlLabel from "@mui/material/FormControlLabel";
@@ -11,7 +12,7 @@ import Typography from "@mui/material/Typography";
 import { type FormEvent, useState } from "react";
 import { errorMessage, manageRequest } from "@/lib/client/api";
 import { formatTimeOfDay } from "@/lib/dates";
-import { LIVE_ENDPOINTS } from "@/lib/live";
+import { LIVE_ENDPOINTS, refreshLive } from "@/lib/live";
 import type { FrameSettings } from "@/lib/settings";
 
 const SLIDE_CHOICES = [10, 20, 30, 60, 2 * 60, 5 * 60, 15 * 60, 60 * 60];
@@ -36,7 +37,7 @@ export function SettingsManager({ initial, accessKey, locale }: Props) {
   const [{ screen, slideshow }, setSettings] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
 
   const changeScreen = (changes: Partial<FrameSettings["screen"]>) =>
     setSettings((current) => ({ ...current, screen: { ...current.screen, ...changes } }));
@@ -54,11 +55,23 @@ export function SettingsManager({ initial, accessKey, locale }: Props) {
           body: JSON.stringify({ screen, slideshow }),
         }),
       );
-      setSaved(true);
+      setMessage("Saved. The frame updates in a few seconds.");
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function sleepNow() {
+    setError(null);
+    try {
+      await manageRequest("/api/screen/sleep", accessKey, { method: "POST" });
+      setMessage("The screen turns off in a few seconds.");
+      // On the frame itself, go dark right away.
+      refreshLive();
+    } catch (caught) {
+      setError(errorMessage(caught));
     }
   }
 
@@ -75,9 +88,15 @@ export function SettingsManager({ initial, accessKey, locale }: Props) {
         onChange={(seconds) => setSettings((current) => ({ ...current, slideshow: { seconds } }))}
       />
 
-      <Stack spacing={0.5}>
+      <Stack spacing={1}>
         <Typography variant="h4" component="h2">
           Screen
+        </Typography>
+        <Button variant="outlined" size="large" startIcon={<BedtimeIcon />} onClick={sleepNow}>
+          Turn off now
+        </Button>
+        <Typography variant="body2" color="text.secondary">
+          For when you go out. It stays off until someone taps the frame.
         </Typography>
         <FormControlLabel
           control={<Switch checked={screen.scheduled} onChange={(_, scheduled) => changeScreen({ scheduled })} />}
@@ -124,12 +143,7 @@ export function SettingsManager({ initial, accessKey, locale }: Props) {
         Save
       </Button>
 
-      <Snackbar
-        open={saved}
-        autoHideDuration={4000}
-        onClose={() => setSaved(false)}
-        message="Saved. The frame updates within a minute."
-      />
+      <Snackbar open={message !== null} autoHideDuration={4000} onClose={() => setMessage(null)} message={message} />
     </Stack>
   );
 }

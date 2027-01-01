@@ -30,6 +30,8 @@ const settingsSchema = z.object({
   calendars: z.array(calendarSchema).default([]),
   screen: frameSettingsSchema.shape.screen.default(DEFAULT_SETTINGS.screen),
   slideshow: frameSettingsSchema.shape.slideshow.default(DEFAULT_SETTINGS.slideshow),
+  /** Saved, so a power cut while everyone is out doesn't light the screen again. */
+  sleptAt: z.number().nullable().default(null),
 });
 
 export type StoredCalendar = z.infer<typeof calendarSchema>;

@@ -11,11 +11,11 @@ import { PhotoWidget } from "@/components/widgets/PhotoWidget";
 import { TransitWidget } from "@/components/widgets/TransitWidget";
 import { WeatherWidget } from "@/components/widgets/WeatherWidget";
 import { shuffle } from "@/lib/photos";
-import { getManageQrCode } from "@/lib/server/api";
+import { getManageQrCode, isAccessKeyValid } from "@/lib/server/api";
 import { getCalendar } from "@/lib/server/calendar";
 import { getConfig } from "@/lib/server/config";
 import { getPhotos } from "@/lib/server/photos";
-import { getFrameSettings } from "@/lib/server/settings";
+import { getFrameState } from "@/lib/server/settings";
 import { getTransit } from "@/lib/server/transit";
 import { getWeather } from "@/lib/server/weather";
 
@@ -23,22 +23,29 @@ import { getWeather } from "@/lib/server/weather";
  * The kiosk dashboard. The shell renders immediately and each card streams in as its
  * data arrives on the server; after hydration every card refreshes itself.
  */
-export default function DashboardPage() {
+export default function DashboardPage({ searchParams }: PageProps<"/">) {
   return (
     <Suspense>
-      <Dashboard />
+      <Dashboard searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Dashboard() {
+/**
+ * The kiosk opens this page with the access key. Anyone else on the network who opens it sees the
+ * dashboard without the QR code and settings, which would hand them the key.
+ */
+async function Dashboard({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
   await connection();
+  const { key } = await searchParams;
+  const accessKey = typeof key === "string" ? key : "";
+  const isFrame = isAccessKeyValid(accessKey);
   const config = getConfig();
 
   return (
     <ClockProvider initialNow={Date.now()} timeZone={config.TIME_ZONE} locale={config.LOCALE}>
-      <SettingsProvider initial={await getFrameSettings()}>
-        <SleepProvider>
+      <SettingsProvider initial={await getFrameState()}>
+        <SleepProvider accessKey={isFrame ? accessKey : undefined}>
           <Box
             component="main"
             sx={{
@@ -55,7 +62,7 @@ async function Dashboard() {
             }}
           >
             <Area name="photo">
-              <PhotoCard />
+              <PhotoCard showQrCode={isFrame} />
             </Area>
             <Area name="weather">
               <WeatherCard />
@@ -67,7 +74,7 @@ async function Dashboard() {
               <CalendarCard />
             </Area>
           </Box>
-          <SettingsPanel accessKey={config.ACCESS_KEY ?? ""} />
+          {isFrame && <SettingsPanel accessKey={accessKey} />}
         </SleepProvider>
       </SettingsProvider>
     </ClockProvider>
@@ -82,8 +89,8 @@ function Area({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-async function PhotoCard() {
-  const [photos, qrCode] = await Promise.all([getPhotos(), getManageQrCode()]);
+async function PhotoCard({ showQrCode }: { showQrCode: boolean }) {
+  const [photos, qrCode] = await Promise.all([getPhotos(), showQrCode ? getManageQrCode() : undefined]);
   const initial = { ...photos, data: photos.data && shuffle(photos.data) };
   return <PhotoWidget initial={initial} qrCode={qrCode} />;
 }

@@ -4,6 +4,7 @@ import Dialog, { type DialogProps } from "@mui/material/Dialog";
 import Fade from "@mui/material/Fade";
 import IconButton from "@mui/material/IconButton";
 import { type ElementType, type ReactNode, useCallback, useEffect, useRef } from "react";
+import { useAwake } from "./SleepProvider";
 
 /** Closes itself after this long without a touch, returning to the dashboard. */
 const IDLE_CLOSE_MS = 90_000;
@@ -32,6 +33,12 @@ export function KioskDialog({ open, onClose, transition = Fade, children, ...pro
     if (open) resetIdle();
     return () => clearTimeout(idleTimer.current);
   }, [open, resetIdle]);
+
+  // Waking should always show the dashboard.
+  const awake = useAwake();
+  useEffect(() => {
+    if (!awake) latestClose.current();
+  }, [awake]);
 
   return (
     <Dialog

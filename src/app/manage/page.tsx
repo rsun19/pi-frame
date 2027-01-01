@@ -14,7 +14,7 @@ import { isAccessKeyValid } from "@/lib/server/api";
 import { listCalendars } from "@/lib/server/calendar";
 import { getConfig } from "@/lib/server/config";
 import { getPhotos } from "@/lib/server/photos";
-import { readFrameSettings } from "@/lib/server/settings";
+import { readFrameState } from "@/lib/server/settings";
 
 export const metadata: Metadata = { title: "Manage · Frame" };
 
@@ -46,7 +46,7 @@ async function Manager({ searchParams }: Pick<PageProps<"/manage">, "searchParam
     return <Alert severity="info">Scan the QR code on the frame to open this page.</Alert>;
   }
 
-  const [photos, calendars, settings] = await Promise.all([getPhotos(), listCalendars(), readFrameSettings()]);
+  const [photos, calendars, settings] = await Promise.all([getPhotos(), listCalendars(), readFrameState()]);
   return (
     <ManageTabs
       panels={{

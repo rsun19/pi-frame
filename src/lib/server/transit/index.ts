@@ -12,6 +12,9 @@ const providers: Record<Config["TRANSIT_PROVIDER"], (config: Config) => Promise<
   mta: getMtaDepartures,
 };
 
+/** The MTA rebuilds its feeds every 30 seconds, and decoding them is real work for the Pi. */
+const MTA_REFRESH_MS = 30_000;
+
 const MAX_DEPARTURES = 60;
 
 async function loadTransit(): Promise<TransitBoard> {
@@ -27,4 +30,8 @@ async function loadTransit(): Promise<TransitBoard> {
   };
 }
 
-export const getTransit = liveSource("transit", REFRESH_MS.transit, loadTransit);
+export const getTransit = liveSource(
+  "transit",
+  () => (getConfig().TRANSIT_PROVIDER === "mta" ? MTA_REFRESH_MS : REFRESH_MS.transit),
+  loadTransit,
+);

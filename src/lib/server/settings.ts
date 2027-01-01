@@ -1,17 +1,17 @@
 import "server-only";
-import type { FrameSettings } from "@/lib/settings";
+import type { FrameSettings, FrameState } from "@/lib/settings";
 import { ApiError } from "./api";
 import { liveSource } from "./live-source";
 import { frameSettingsSchema, readSettings, updateSettings } from "./storage";
 
 /** Leaves out the calendars: their secret addresses never leave the server. */
-export async function readFrameSettings(): Promise<FrameSettings> {
-  const { screen, slideshow } = await readSettings();
-  return { screen, slideshow };
+export async function readFrameState(): Promise<FrameState> {
+  const { screen, slideshow, sleptAt } = await readSettings();
+  return { screen, slideshow, sleptAt };
 }
 
 // Reading a small file is cheap, so always read it fresh (ttl 0) but keep the Live shape.
-export const getFrameSettings = liveSource("settings", 0, readFrameSettings);
+export const getFrameState = liveSource("settings", 0, readFrameState);
 
 export async function saveFrameSettings(input: unknown): Promise<FrameSettings> {
   const parsed = frameSettingsSchema.safeParse(input);

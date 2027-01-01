@@ -12,6 +12,12 @@ type Entry = {
   invalidatedAt?: number;
 };
 
+/**
+ * Counted from when a refresh starts, and a little short, so a page polling at the same rate
+ * always gets new data instead of just missing the expiry and waiting a whole extra round.
+ */
+const FRESH_SHARE = 0.9;
+
 /** After a failure, retry sooner than the normal refresh interval. */
 const RETRY_MS = 30_000;
 
@@ -24,7 +30,7 @@ const store = ((globalThis as typeof globalThis & { __liveSources?: Map<string, 
  * and API routes alike). Concurrent callers share one in-flight request, and failures
  * keep the last good value. The returned function never throws.
  */
-export function liveSource<T>(key: string, ttlMs: number, load: () => Promise<T>): () => Promise<Live<T>> {
+export function liveSource<T>(key: string, ttl: number | (() => number), load: () => Promise<T>): () => Promise<Live<T>> {
   return async () => {
     let entry = store.get(key);
     if (!entry) {
@@ -35,8 +41,9 @@ export function liveSource<T>(key: string, ttlMs: number, load: () => Promise<T>
     if (Date.now() >= entry.nextRefreshAt) {
       const current = entry;
       const startedAt = Date.now();
+      const ttlMs = typeof ttl === "number" ? ttl : ttl();
       const schedule = (delayMs: number) => {
-        current.nextRefreshAt = (current.invalidatedAt ?? 0) >= startedAt ? 0 : Date.now() + delayMs;
+        current.nextRefreshAt = (current.invalidatedAt ?? 0) >= startedAt ? 0 : startedAt + delayMs * FRESH_SHARE;
       };
       current.pending ??= load()
         .then((value) => {
