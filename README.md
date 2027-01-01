@@ -2,7 +2,7 @@
 
 A touchscreen photo frame and home dashboard for a Raspberry Pi Zero 2 W and a 7" HDMI touchscreen.
 
-- **Photos**: a shuffled slideshow, the biggest card. Scan the QR code with a phone to add photos or calendars and change settings.
+- **Photos**: a shuffled slideshow, the biggest card. Swipe or use the arrows to change photo. Scan the QR code with a phone to add photos or calendars and change settings.
 - **Weather and clock**: current conditions, a swipeable hourly strip, a 7-day forecast with chance and amount of rain or snow, and weather alerts, all from the [National Weather Service](https://www.weather.gov/documentation/services-web-api) (US only, no key).
 - **Trains and buses**: live departures from the MBTA (subway, commuter rail and buses), or the NYC subway by changing one setting.
 - **Calendar**: upcoming events from Google Calendar (or any iCal feed).

@@ -35,14 +35,33 @@ function advance(show: Show): Show {
   return { order, index: 0 };
 }
 
-type Action = { type: "sync"; photos: string[] } | { type: "advance" };
-
-function reducer(show: Show, action: Action): Show {
-  return action.type === "sync" ? sync(show, action.photos) : advance(show);
+/** Goes back one photo; before the first comes the last. */
+function back(show: Show): Show {
+  return { ...show, index: (show.index || show.order.length) - 1 };
 }
 
-/** Returns the photo to show now. `photos` should arrive already shuffled from the server. */
-export function useSlideshow(photos: string[], intervalMs: number): string | undefined {
+type Action = { type: "sync"; photos: string[] } | { type: "advance" } | { type: "back" };
+
+function reducer(show: Show, action: Action): Show {
+  switch (action.type) {
+    case "sync":
+      return sync(show, action.photos);
+    case "advance":
+      return advance(show);
+    case "back":
+      return back(show);
+  }
+}
+
+type Slideshow = {
+  /** The photo to show now. */
+  current: string | undefined;
+  /** Moves one photo forward or back by hand; undefined when there is nothing to move to. */
+  step: ((direction: 1 | -1) => void) | undefined;
+};
+
+/** Plays the photos in order, each for `intervalMs`. They should arrive already shuffled from the server. */
+export function useSlideshow(photos: string[], intervalMs: number): Slideshow {
   const [show, dispatch] = useReducer(reducer, { order: photos, index: 0 });
   const [syncedPhotos, setSyncedPhotos] = useState(photos);
 
@@ -53,12 +72,15 @@ export function useSlideshow(photos: string[], intervalMs: number): string | und
   }
 
   const awake = useAwake();
-  const playing = awake && show.order.length > 1;
+  const current = show.order[show.index];
+  const several = show.order.length > 1;
+  // Restarts with every photo, so one picked by hand also gets its full time.
   useEffect(() => {
-    if (!playing) return;
-    const timer = setInterval(() => dispatch({ type: "advance" }), intervalMs);
-    return () => clearInterval(timer);
-  }, [playing, intervalMs]);
+    if (!awake || !several) return;
+    const timer = setTimeout(() => dispatch({ type: "advance" }), intervalMs);
+    return () => clearTimeout(timer);
+  }, [awake, several, current, intervalMs]);
 
-  return show.order[show.index];
+  const step = (direction: 1 | -1) => dispatch({ type: direction === 1 ? "advance" : "back" });
+  return { current, step: several ? step : undefined };
 }

@@ -28,7 +28,7 @@ type Props = {
   bleed?: boolean;
   /** The compact card on the dashboard; tapping it opens `expanded`. */
   children: ReactNode;
-  /** Shown under the tappable area and not tappable itself, e.g. a strip that scrolls sideways. */
+  /** Shown under the tappable area and not tappable itself, e.g. a strip that scrolls sideways or buttons laid over the card. */
   footer?: ReactNode;
   /** Adds a button at the bottom that opens the full view, e.g. "See more". */
   moreLabel?: string;
