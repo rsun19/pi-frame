@@ -7,7 +7,7 @@ A touchscreen photo frame and home dashboard for a Raspberry Pi Zero 2 W and a 7
 - **Trains and buses**: live departures from the MBTA (subway, commuter rail and buses), or the NYC subway by changing one setting.
 - **Calendar**: upcoming events from Google Calendar (or any iCal feed).
 
-Tap any card to open it full screen (on the weather card, tap the top or "See more"; the hourly strip just scrolls).
+Tap any card to open it full screen (on the weather card, tap the top or "See more"; swipe the hourly strip or use its arrows).
 
 An open card closes itself after 90 seconds without a touch.
 

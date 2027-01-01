@@ -16,6 +16,7 @@ import type { Live } from "@/lib/live";
 import type { HourForecast, Weather, WeatherAlert } from "@/lib/types";
 import { useClock } from "../ClockProvider";
 import { ExpandableCard } from "../ExpandableCard";
+import { ScrollRow } from "../ScrollRow";
 import { WeatherIcon } from "../WeatherIcon";
 
 type Units = Weather["units"];
@@ -49,7 +50,7 @@ export function WeatherWidget({ initial }: { initial: Live<Weather> }) {
       moreLabel={weather ? "See more" : undefined}
       footer={
         weather && (
-          <Box sx={{ px: 2 }}>
+          <Box sx={{ px: 1.5 }}>
             <HourlyStrip hours={weather.hourly} units={weather.units} />
           </Box>
         )
@@ -68,10 +69,17 @@ export function WeatherWidget({ initial }: { initial: Live<Weather> }) {
 
 function ClockFace() {
   const { now, format } = useClock();
+  // "10:09 AM" at full size is too wide for the card, so AM/PM is set smaller (24-hour locales have none).
+  const [time, period] = format(now, { hour: "numeric", minute: "2-digit" }).split(/\s/);
   return (
     <Stack sx={{ minWidth: 0 }}>
-      <Typography variant="h1" component="p">
-        {format(now, { hour: "numeric", minute: "2-digit" })}
+      <Typography variant="h1" component="p" noWrap>
+        {time}
+        {period && (
+          <Typography variant="h4" component="span" sx={{ ml: 1 }}>
+            {period}
+          </Typography>
+        )}
       </Typography>
       <Typography variant="h4" component="p" color="text.secondary" noWrap>
         {format(now, { weekday: "long", month: "long", day: "numeric" })}
@@ -118,24 +126,17 @@ function CurrentConditions({ weather }: { weather: Weather }) {
 }
 
 /**
- * Hours side by side, scrolled with a swipe. The detailed version (expanded view) adds a
+ * Hours side by side, scrolled with a swipe or the arrows. The detailed version (expanded view) adds a
  * precipitation-chance bar and the expected amount for each hour.
  */
 function HourlyStrip({ hours, units, detailed = false }: { hours: HourForecast[]; units: Units; detailed?: boolean }) {
   const { format } = useClock();
   // On the compact card, skip the chance row entirely when the day is dry.
   const showChance = detailed || hours.some((hour) => hour.precipitationChance >= 10);
+  const showAmount =
+    detailed && hours.some((hour) => [hour.precipitation, hour.snowfall].some((value) => formatAmount(value, units.precipitation)));
   return (
-    <Stack
-      direction="row"
-      spacing={detailed ? 1 : 0.5}
-      sx={{
-        overflowX: "auto",
-        overscrollBehaviorX: "contain",
-        scrollbarWidth: "none",
-        "&::-webkit-scrollbar": { display: "none" },
-      }}
-    >
+    <ScrollRow label="hours" spacing={detailed ? 1 : 0.5}>
       {hours.map((hour, index) => {
         const amount = formatAmount(hour.precipitation, units.precipitation);
         const snow = formatAmount(hour.snowfall, units.precipitation);
@@ -150,15 +151,11 @@ function HourlyStrip({ hours, units, detailed = false }: { hours: HourForecast[]
             </Typography>
             {detailed && <ChanceBar chance={hour.precipitationChance} />}
             {showChance && (
-              <Typography
-                variant="caption"
-                color="info.light"
-                sx={{ visibility: detailed || hour.precipitationChance > 0 ? "visible" : "hidden" }}
-              >
+              <Typography variant="caption" color="info.light">
                 {hour.precipitationChance}%
               </Typography>
             )}
-            {detailed && (
+            {showAmount && (
               <Typography variant="caption" color="text.secondary" sx={{ minHeight: "1lh" }}>
                 {snow ? `${snow} snow` : amount}
               </Typography>
@@ -166,7 +163,7 @@ function HourlyStrip({ hours, units, detailed = false }: { hours: HourForecast[]
           </Stack>
         );
       })}
-    </Stack>
+    </ScrollRow>
   );
 }
 
