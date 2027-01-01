@@ -10,7 +10,7 @@ import ThunderstormIcon from "@mui/icons-material/Thunderstorm";
 import UmbrellaIcon from "@mui/icons-material/Umbrella";
 import WbSunnyIcon from "@mui/icons-material/WbSunny";
 import type { SvgIconProps } from "@mui/material/SvgIcon";
-import { describeWeather, type WeatherKind } from "@/lib/weather-codes";
+import type { Conditions, WeatherKind } from "@/lib/types";
 
 type IconSet = { day: typeof WbSunnyIcon; night: typeof WbSunnyIcon; color: SvgIconProps["color"] };
 
@@ -25,11 +25,10 @@ const ICONS: Record<WeatherKind, IconSet> = {
   storm: { day: ThunderstormIcon, night: ThunderstormIcon, color: "secondary" },
 };
 
-type Props = Omit<SvgIconProps, "color"> & { code: number; isDay?: boolean };
+type Props = Omit<SvgIconProps, "color"> & { conditions: Conditions };
 
-export function WeatherIcon({ code, isDay = true, ...props }: Props) {
-  const { label, kind } = describeWeather(code);
-  const { day, night, color } = ICONS[kind];
-  const Icon = isDay ? day : night;
-  return <Icon titleAccess={label} color={color} {...props} />;
+export function WeatherIcon({ conditions, ...props }: Props) {
+  const { day, night, color } = ICONS[conditions.kind];
+  const Icon = conditions.isDay ? day : night;
+  return <Icon titleAccess={conditions.label} color={color} {...props} />;
 }

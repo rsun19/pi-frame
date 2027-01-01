@@ -12,32 +12,39 @@ const schema = z
   .object({
     TIME_ZONE: z.string().default("America/New_York"),
     LOCALE: z.string().default("en-US"),
-    /** Address phones use to reach the frame, e.g. http://frame.local:3000 (encoded in the upload QR code). */
+    /** Address phones use to reach the frame, e.g. http://frame.local:3000 (encoded in the QR code). */
     PUBLIC_URL: z.url().default("http://localhost:3000"),
-    /** Optional secret required to upload or delete photos. It is included in the QR code. */
-    UPLOAD_KEY: z.string().min(8).optional(),
+    /**
+     * Optional secret required to change anything. It is part of the QR code's address and of the one
+     * the kiosk opens, so it must not need escaping there.
+     */
+    ACCESS_KEY: z
+      .string()
+      .regex(/^[\w-]{8,}$/, "Use 8 or more letters, numbers, - or _")
+      .optional(),
+    /** Uploaded photos and settings changed from the manage page live here. */
+    DATA_DIR: z.string().default("data"),
 
+    /** Weather location (US only: forecasts and alerts come from the National Weather Service). */
     LATITUDE: z.coerce.number().min(-90).max(90),
     LONGITUDE: z.coerce.number().min(-180).max(180),
+    LOCATION_NAME: z.string().optional(),
     UNITS: z.enum(["imperial", "metric"]).default("imperial"),
+    /** weather.gov asks every app to identify itself; add contact details if you like. */
+    NWS_USER_AGENT: z.string().default("pi-frame/1.0 (home dashboard)"),
 
     TRANSIT_PROVIDER: z.enum(["mbta", "mta"]).default("mbta"),
     STATION_NAME: z.string().default("Next trains"),
     MBTA_API_KEY: z.string().optional(),
     MBTA_STOP_ID: z.string().optional(),
     /** 0 = light rail, 1 = subway, 2 = commuter rail, 3 = bus, 4 = ferry. */
-    MBTA_ROUTE_TYPES: list.default(["0", "1", "2"]),
+    MBTA_ROUTE_TYPES: list.default(["0", "1", "2", "3"]),
     /** Parent stop IDs from the MTA's static GTFS, without the N/S suffix, e.g. A27. */
     MTA_STOP_IDS: list.default([]),
     /** Lines to show, e.g. A,C,E. Each line's feed is fetched. */
     MTA_ROUTES: list.default([]),
 
-    /** Secret iCal addresses (Google Calendar → Settings → Integrate calendar). */
-    CALENDAR_ICS_URLS: list.default([]),
     CALENDAR_DAYS: z.coerce.number().int().min(1).max(60).default(14),
-
-    PHOTOS_DIR: z.string().default("data/photos"),
-    PHOTO_INTERVAL_SECONDS: z.coerce.number().int().min(5).default(20),
   })
   .superRefine((env, ctx) => {
     if (env.TRANSIT_PROVIDER === "mbta" && !env.MBTA_STOP_ID) {

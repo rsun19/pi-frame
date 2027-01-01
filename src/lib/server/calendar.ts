@@ -1,11 +1,15 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import ICAL from "ical.js";
+import { z } from "zod";
 import { addDays, dayKey } from "@/lib/dates";
 import { REFRESH_MS } from "@/lib/live";
-import type { CalendarEvent } from "@/lib/types";
+import type { CalendarEvent, CalendarSource } from "@/lib/types";
+import { ApiError } from "./api";
 import { getConfig } from "./config";
 import { fetchText } from "./http";
-import { liveSource } from "./live-source";
+import { invalidate, liveSource } from "./live-source";
+import { readSettings, type StoredCalendar, updateSettings } from "./storage";
 
 type Time = InstanceType<typeof ICAL.Time>;
 type Event = InstanceType<typeof ICAL.Event>;
@@ -38,6 +42,7 @@ function isCancelled(event: Event): boolean {
 
 function parseCalendar(ics: string, calendar: number, range: Range): CalendarEvent[] {
   const root = new ICAL.Component(ICAL.parse(ics));
+  if (root.name !== "vcalendar") throw new Error("Not an iCal calendar");
   for (const zone of root.getAllSubcomponents("vtimezone")) {
     ICAL.TimezoneService.register(zone);
   }
@@ -75,26 +80,41 @@ function parseCalendar(ics: string, calendar: number, range: Range): CalendarEve
   return events.filter((event) => inRange(event, range));
 }
 
-async function loadCalendar(): Promise<CalendarEvent[]> {
-  const config = getConfig();
+function upcomingRange(): Range {
+  const { TIME_ZONE, CALENDAR_DAYS } = getConfig();
   const now = Date.now();
-  const today = dayKey(now, config.TIME_ZONE);
-  const endDay = addDays(today, config.CALENDAR_DAYS);
-  const range: Range = { start: now, end: now + config.CALENDAR_DAYS * 86_400_000, startDay: today, endDay };
+  const today = dayKey(now, TIME_ZONE);
+  return { start: now, end: now + CALENDAR_DAYS * 86_400_000, startDay: today, endDay: addDays(today, CALENDAR_DAYS) };
+}
 
+function parseUrl(value: string): URL | null {
+  try {
+    return new URL(value);
+  } catch {
+    return null;
+  }
+}
+
+/** Google shows some addresses as webcal://, which is just https. */
+function normalizeUrl(url: string): string {
+  return url.trim().replace(/^webcal:/i, "https:");
+}
+
+async function loadCalendar(): Promise<CalendarEvent[]> {
+  const { calendars } = await readSettings();
+  const range = upcomingRange();
   const results = await Promise.allSettled(
-    config.CALENDAR_ICS_URLS.map(async (url, index) =>
-      parseCalendar(await fetchText(url.replace(/^webcal:/, "https:")), index, range),
-    ),
+    calendars.map(async (calendar, index) => parseCalendar(await fetchText(calendar.url), index, range)),
   );
 
   const failures = results.filter((result) => result.status === "rejected");
   if (failures.length && failures.length === results.length) throw failures[0].reason;
   for (const failure of failures) console.error("[calendar] one calendar failed:", failure.reason);
 
+  const { TIME_ZONE } = getConfig();
   return results
     .flatMap((result) => (result.status === "fulfilled" ? result.value : []))
-    .sort((a, b) => sortKey(a, config.TIME_ZONE).localeCompare(sortKey(b, config.TIME_ZONE)));
+    .sort((a, b) => sortKey(a, TIME_ZONE).localeCompare(sortKey(b, TIME_ZONE)));
 }
 
 /** All-day events sort before timed events on the same day. */
@@ -104,4 +124,47 @@ function sortKey(event: CalendarEvent, timeZone: string): string {
     : `${dayKey(event.start, timeZone)} 1 ${String(event.start).padStart(15, "0")}`;
 }
 
-export const getCalendar = liveSource("calendar", REFRESH_MS.calendar, loadCalendar);
+const CACHE_KEY = "calendar";
+
+export const getCalendar = liveSource(CACHE_KEY, REFRESH_MS.calendar, loadCalendar);
+
+// ---- Managing calendars (from the phone page) -------------------------------
+
+/** Secret addresses stay on the Pi; the phone only sees each calendar's name and host. */
+const toSource = ({ id, name, url }: StoredCalendar): CalendarSource => ({ id, name, host: new URL(url).host });
+
+export async function listCalendars(): Promise<CalendarSource[]> {
+  return (await readSettings()).calendars.map(toSource);
+}
+
+const newCalendarSchema = z.object({ name: z.string().trim().min(1).max(60), url: z.string().trim().min(1) });
+
+/** Adds a calendar after checking that its address really serves a readable calendar. */
+export async function addCalendar(input: unknown): Promise<CalendarSource[]> {
+  const parsed = newCalendarSchema.safeParse(input);
+  if (!parsed.success) throw new ApiError("Give the calendar a name and an address", 400);
+
+  const url = parseUrl(normalizeUrl(parsed.data.url));
+  if (url?.protocol !== "https:") throw new ApiError("Calendar addresses start with https://", 400);
+  try {
+    parseCalendar(await fetchText(url), 0, upcomingRange());
+  } catch {
+    throw new ApiError("Couldn't read a calendar at that address. Copy the whole secret iCal address.", 400);
+  }
+
+  const settings = await updateSettings((current) => ({
+    ...current,
+    calendars: [...current.calendars, { id: randomUUID(), name: parsed.data.name, url: url.toString() }],
+  }));
+  invalidate(CACHE_KEY);
+  return settings.calendars.map(toSource);
+}
+
+export async function removeCalendar(id: string): Promise<CalendarSource[]> {
+  const settings = await updateSettings((current) => ({
+    ...current,
+    calendars: current.calendars.filter((calendar) => calendar.id !== id),
+  }));
+  invalidate(CACHE_KEY);
+  return settings.calendars.map(toSource);
+}

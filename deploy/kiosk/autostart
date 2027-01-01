@@ -1,0 +1,7 @@
+# Run by labwc when the kiosk session starts (see kiosk.service).
+
+/etc/frame/kiosk/screen-power &
+
+# The key is what makes this screen "the frame": only it gets the QR code and the settings panel.
+# If the browser ever exits, end the session so systemd restarts the whole kiosk.
+(cog --platform=wl "http://localhost:3000/?key=${ACCESS_KEY:-}"; labwc --exit) &

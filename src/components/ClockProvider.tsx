@@ -2,10 +2,11 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { dayKey, formatDayKey, formatter } from "@/lib/dates";
 
-const MINUTE = 60_000;
+/** Often enough that "3 min" on the transit card is never far off. Divides a minute, so the clock turns on time. */
+const TICK_MS = 10_000;
 
 type Clock = {
-  /** Current time, ticking at the start of each minute. */
+  /** Current time, updated every few seconds and at the start of each minute. */
   now: number;
   today: string;
   timeZone: string;
@@ -25,7 +26,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** One shared, minute-aligned clock and the formatters for the configured time zone. */
+/** One shared clock and the formatters for the configured time zone. */
 export function ClockProvider({ initialNow, timeZone, locale, children }: Props) {
   const [now, setNow] = useState(initialNow);
 
@@ -33,7 +34,7 @@ export function ClockProvider({ initialNow, timeZone, locale, children }: Props)
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       setNow(Date.now());
-      timer = setTimeout(tick, MINUTE - (Date.now() % MINUTE));
+      timer = setTimeout(tick, TICK_MS - (Date.now() % TICK_MS));
     };
     tick();
     return () => clearTimeout(timer);

@@ -8,8 +8,6 @@ export const PHOTO_SIZES: Record<PhotoVariant, { maxEdge: number; quality: numbe
   thumb: { maxEdge: 480, quality: 0.75, maxBytes: 1024 * 1024 },
 };
 
-export const UPLOAD_KEY_HEADER = "x-upload-key";
-
 export function photoUrl(id: string, variant: PhotoVariant = "full"): string {
   return variant === "thumb" ? `/api/photos/${id}?variant=thumb` : `/api/photos/${id}`;
 }
@@ -23,3 +21,6 @@ export function shuffle<T>(items: readonly T[]): T[] {
   }
   return result;
 }
+
+/** What `DELETE /api/photos` answers: photos already gone or that failed are skipped. */
+export type DeleteResult = { deleted: number; skipped: number };

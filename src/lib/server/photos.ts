@@ -1,34 +1,22 @@
 import "server-only";
-import { randomBytes, timingSafeEqual } from "node:crypto";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import QRCode from "qrcode";
-import { PHOTO_SIZES, type PhotoVariant, UPLOAD_KEY_HEADER } from "@/lib/photos";
-import { getConfig } from "./config";
+import { z } from "zod";
+import { type DeleteResult, PHOTO_SIZES, type PhotoVariant } from "@/lib/photos";
+import { ApiError } from "./api";
 import { liveSource } from "./live-source";
+import { dataDir } from "./storage";
 
 /** IDs start with a base-36 timestamp, so sorting them sorts by upload time. */
 const ID_PATTERN = /^[a-z0-9]{8,}-[a-f0-9]{8}$/;
 const FULL_FILE = /^([a-z0-9]{8,}-[a-f0-9]{8})\.jpg$/;
 const JPEG_MAGIC = [0xff, 0xd8, 0xff];
 
-export class PhotoError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
-
-async function photosDir(): Promise<string> {
-  const dir = path.resolve(getConfig().PHOTOS_DIR);
-  await mkdir(dir, { recursive: true });
-  return dir;
-}
+const photosDir = () => dataDir("photos");
 
 async function photoPath(id: string, variant: PhotoVariant): Promise<string> {
-  if (!ID_PATTERN.test(id)) throw new PhotoError("Photo not found", 404);
+  if (!ID_PATTERN.test(id)) throw new ApiError("Photo not found", 404);
   return path.join(await photosDir(), variant === "thumb" ? `${id}.thumb.jpg` : `${id}.jpg`);
 }
 
@@ -48,16 +36,16 @@ export async function readPhoto(id: string, variant: PhotoVariant): Promise<Buff
   try {
     return await readFile(await photoPath(id, variant));
   } catch (error) {
-    if (error instanceof PhotoError) throw error;
-    throw new PhotoError("Photo not found", 404);
+    if (error instanceof ApiError) throw error;
+    throw new ApiError("Photo not found", 404);
   }
 }
 
 async function validJpeg(file: FormDataEntryValue | null, variant: PhotoVariant): Promise<Uint8Array> {
-  if (!(file instanceof Blob)) throw new PhotoError(`Missing ${variant} image`, 400);
-  if (file.size > PHOTO_SIZES[variant].maxBytes) throw new PhotoError(`The ${variant} image is too large`, 413);
+  if (!(file instanceof Blob)) throw new ApiError(`Missing ${variant} image`, 400);
+  if (file.size > PHOTO_SIZES[variant].maxBytes) throw new ApiError(`The ${variant} image is too large`, 413);
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (!JPEG_MAGIC.every((byte, i) => bytes[i] === byte)) throw new PhotoError("Photos must be JPEG", 400);
+  if (!JPEG_MAGIC.every((byte, i) => bytes[i] === byte)) throw new ApiError("Photos must be JPEG", 400);
   return bytes;
 }
 
@@ -71,42 +59,31 @@ export async function savePhoto(form: FormData): Promise<string> {
   return id;
 }
 
-export async function deletePhoto(id: string): Promise<void> {
-  await rm(await photoPath(id, "full"), { force: true });
-  await rm(await photoPath(id, "thumb"), { force: true });
-}
+const deleteSchema = z.object({ ids: z.array(z.string()).min(1).max(5000) });
 
-export function isUploadKeyValid(key: string | null | undefined): boolean {
-  const expected = getConfig().UPLOAD_KEY;
-  if (!expected) return true;
-  if (!key) return false;
-  const a = Buffer.from(key);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-export function assertUploadAllowed(request: Request): void {
-  if (!isUploadKeyValid(request.headers.get(UPLOAD_KEY_HEADER))) {
-    throw new PhotoError("Scan the QR code on the frame to add photos", 401);
-  }
-}
-
-/** The upload page's address, with the key, as an SVG data URI for an <img>. */
-export async function getUploadQrCode(): Promise<{ url: string; image: string }> {
-  const { PUBLIC_URL, UPLOAD_KEY } = getConfig();
-  const url = new URL("/upload", PUBLIC_URL);
-  if (UPLOAD_KEY) url.searchParams.set("key", UPLOAD_KEY);
-  const svg = await QRCode.toString(url.toString(), { type: "svg", margin: 1, errorCorrectionLevel: "M" });
-  return { url: url.toString(), image: `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` };
-}
-
-/** Turns thrown errors into JSON responses for the photo API routes. */
-export async function photoResponse(handler: () => Promise<Response>): Promise<Response> {
+/** Deletes one photo. Returns false if it was already gone (or its ID is not a photo ID). */
+async function deletePhoto(id: string): Promise<boolean> {
+  if (!ID_PATTERN.test(id)) return false;
   try {
-    return await handler();
+    // The full image goes first: once it is gone the photo is out of the list.
+    await rm(await photoPath(id, "full"));
   } catch (error) {
-    if (error instanceof PhotoError) return Response.json({ error: error.message }, { status: error.status });
-    console.error("[photos]", error);
-    return Response.json({ error: "Something went wrong" }, { status: 500 });
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
   }
+  await rm(await photoPath(id, "thumb"), { force: true });
+  return true;
+}
+
+/**
+ * Deletes several photos at once (`{ ids }` from the manage page). Deletes every photo it can:
+ * one that is already gone or fails is skipped, not a reason to keep the rest.
+ */
+export async function deletePhotos(input: unknown): Promise<DeleteResult> {
+  const parsed = deleteSchema.safeParse(input);
+  if (!parsed.success) throw new ApiError("Choose the photos to delete", 400);
+  const results = await Promise.allSettled([...new Set(parsed.data.ids)].map(deletePhoto));
+  for (const result of results) if (result.status === "rejected") console.error("Couldn't delete a photo", result.reason);
+  const deleted = results.filter((result) => result.status === "fulfilled" && result.value).length;
+  return { deleted, skipped: results.length - deleted };
 }

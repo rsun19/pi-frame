@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds on this computer (the Pi doesn't have the memory to build) and copies the
-# server to the Pi, then restarts it. Photos live outside the app folder and are untouched.
+# server to the Pi, then restarts it. Photos and calendars live outside the app folder and are untouched.
 #   npm run deploy -- pi@frame.local
 set -euo pipefail
 

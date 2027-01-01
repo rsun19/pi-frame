@@ -22,11 +22,18 @@ const theme = createTheme({
   components: {
     MuiCard: {
       defaultProps: { elevation: 0 },
-      styleOverrides: { root: { height: "100%", display: "flex" } },
+      styleOverrides: { root: { position: "relative", height: "100%", display: "flex", flexDirection: "column" } },
     },
     MuiCardActionArea: {
       styleOverrides: {
-        root: { display: "flex", flexDirection: "column", alignItems: "stretch", justifyContent: "flex-start" },
+        root: {
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "stretch",
+          justifyContent: "flex-start",
+        },
       },
     },
     MuiChip: {

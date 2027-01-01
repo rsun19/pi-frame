@@ -56,6 +56,7 @@ export async function getMtaDepartures(config: Config): Promise<Departure[]> {
 
         return [
           {
+            mode: "subway",
             id: `${update.trip.tripId}:${stopId}`,
             routeId,
             routeName: routeId.replace(/X$/, ""),

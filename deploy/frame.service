@@ -1,7 +1,9 @@
 [Unit]
 Description=Frame dashboard server
-After=network-online.target
-Wants=network-online.target
+# The Pi has no battery-backed clock: wait for the first network time sync so the
+# dashboard never starts with the time it was switched off at (gives up after 90 s).
+After=network-online.target time-sync.target
+Wants=network-online.target time-sync.target
 
 [Service]
 User=__USER__
